@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" preserveAspectRatio="xMidYMid slice" role="img">
+  <defs></defs>
+  
+  <rect width="800" height="1000" fill="#2B1B12"/>
+  <circle cx="700" cy="140" r="330" fill="#8B5E3C" opacity="0.45"/>
+  <circle cx="80" cy="880" r="260" fill="#A85C38" opacity="0.35"/>
+  <path d="M90 970 V640 a310 310 0 0 1 620 0 V970 Z" fill="#F2E8D5" opacity="0.08"/>
+  <g transform="rotate(-8 400 480)">
+    <rect x="150" y="160" width="380" height="500" rx="8" fill="#F2E8D5"/>
+    <rect x="172" y="182" width="336" height="456" fill="none" stroke="#CFC5BA" stroke-width="1"/>
+    <circle cx="340" cy="330" r="96" fill="#FFEDE3"/>
+    <circle cx="340" cy="330" r="96" fill="none" stroke="#8B5E3C" stroke-width="1.5"/>
+    <path d="M304 312 h72 v46 a36 36 0 0 1 -72 0z" fill="#8B5E3C"/>
+    <path d="M376 322 h14 a16 16 0 0 1 0 32 h-14" fill="none" stroke="#8B5E3C" stroke-width="7"/>
+    <path d="M318 296 q8 -12 0 -24 M340 296 q8 -12 0 -24 M362 296 q8 -12 0 -24" stroke="#A85C38" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <text x="340" y="470" fill="#2B1B12" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="30" font-weight="600" letter-spacing="12" text-anchor="middle" opacity="1">ROAST</text>
+    <text x="340" y="496" fill="#8B5E3C" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="9" font-weight="600" letter-spacing="4" text-anchor="middle" opacity="1">SLOW · BANGKOK</text>
+    <rect x="230" y="530" width="220" height="5" rx="4" fill="#4A443C" opacity="0.18"/>
+<rect x="230" y="546" width="180" height="5" rx="4" fill="#4A443C" opacity="0.18"/>
+  </g>
+  <g transform="rotate(9 600 460)">
+    <rect x="460" y="300" width="280" height="380" rx="8" fill="#A85C38"/>
+    <text x="600" y="430" fill="#F2E8D5" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="96" font-weight="600" letter-spacing="2" text-anchor="middle" opacity="1">สวัสดี</text>
+    <rect x="530" y="462" width="140" height="4" rx="2" fill="#D4A76A"/>
+    <text x="600" y="510" fill="#F2E8D5" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="9" font-weight="600" letter-spacing="4" text-anchor="middle" opacity="0.8">THAI TYPE / 01</text>
+    <circle cx="600" cy="600" r="34" fill="none" stroke="#F2E8D5" stroke-width="1" opacity="0.4"/>
+  </g>
+  <g stroke="#8C9A82" stroke-width="3" fill="none" opacity="0.7">
+    <path d="M718 940 q-26 -180 16 -300"/>
+    <path d="M730 720 q-56 -18 -74 -66 q56 0 74 66z" fill="#8C9A82"/>
+    <path d="M726 792 q54 -22 66 -74 q-58 6 -66 74z" fill="#8C9A82"/>
+  </g>
+  <text x="132" y="92" fill="#F2E8D5" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="14" font-weight="600" letter-spacing="8" text-anchor="start" opacity="1">PFOBOARD</text>
+  <text x="132" y="120" fill="#F2E8D5" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="9" font-weight="500" letter-spacing="4" text-anchor="start" opacity="0.65">SELECTED THAI CREATIVES</text>
+  <rect x="34" y="34" width="732" height="932" fill="none" stroke="#F2E8D5" stroke-width="1" opacity="0.15"/>
+
+  
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  <rect width="800" height="1000" filter="url(#grain)" opacity="0.08" style="mix-blend-mode:multiply"/>
+</svg>
