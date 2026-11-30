@@ -4,6 +4,10 @@
 
 รอบนี้ส่ง **ระบบสมาชิก (Authentication)** เป็นเฟสแรก: หน้า Login, Register, Session ฝั่งเซิร์ฟเวอร์, หน้า Discover Feed และ Dashboard หลังเข้าสู่ระบบ
 
+> **สำหรับสมาชิกทีม:** อ่านข้อตกลง branching strategy, commit message และขั้นตอนใช้ GitHub Desktop ได้ที่ [CONTRIBUTING.md](./CONTRIBUTING.md)
+>
+> `main` = โค้ดพร้อม production (แก้ผ่าน PR เท่านั้น) · `develop` = branch รวมงาน/testing · `feature/...` = งานย่อยของแต่ละคน
+
 ---
 
 ## ทำไมเลือก Backend ชุดนี้
