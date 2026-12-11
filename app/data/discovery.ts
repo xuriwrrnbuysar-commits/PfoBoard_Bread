@@ -4,7 +4,6 @@ export interface Category {
   id: string
   label: string
   image: string
-  icon: string
 }
 
 export interface Portfolio {
@@ -29,16 +28,14 @@ export interface Creator {
 }
 
 export const categories: Category[] = [
-  { id: 'all', label: 'ทั้งหมด', image: '/images/work-brand-coffee.svg', icon: 'apps' },
-  { id: 'branding', label: 'สร้างแบรนด์', image: '/images/work-bakery.svg', icon: 'palette' },
-  { id: 'packaging', label: 'บรรจุภัณฑ์', image: '/images/work-tea.svg', icon: 'inventory_2' },
-  { id: 'illustration', label: 'ภาพประกอบ', image: '/images/work-illustration.svg', icon: 'brush' },
-  { id: 'uiux', label: 'ออกแบบ UI/UX', image: '/images/work-app.svg', icon: 'dashboard' },
-  { id: 'photo', label: 'ถ่ายภาพสินค้า', image: '/images/work-ceramics.svg', icon: 'photo_camera' },
-  { id: 'typography', label: 'ตัวอักษรไทย', image: '/images/work-typography.svg', icon: 'text_fields' },
+  { id: 'all', label: 'ทั้งหมด', image: '/images/work-brand-coffee.svg' },
+  { id: 'branding', label: 'สร้างแบรนด์', image: '/images/work-bakery.svg' },
+  { id: 'packaging', label: 'บรรจุภัณฑ์', image: '/images/work-tea.svg' },
+  { id: 'illustration', label: 'ภาพประกอบ', image: '/images/work-illustration.svg' },
+  { id: 'uiux', label: 'ออกแบบ UI/UX', image: '/images/work-app.svg' },
+  { id: 'photo', label: 'ถ่ายภาพสินค้า', image: '/images/work-ceramics.svg' },
+  { id: 'typography', label: 'ตัวอักษรไทย', image: '/images/work-typography.svg' },
 ]
-
-export const serviceCategories = categories.filter((category) => category.id !== 'all')
 
 export const portfolios: Portfolio[] = [
   {

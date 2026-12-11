@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const users = sqliteTable(
   'users',
@@ -49,32 +49,3 @@ export const sessions = sqliteTable(
 export type UserRow = typeof users.$inferSelect
 export type NewUserRow = typeof users.$inferInsert
 export type SessionRow = typeof sessions.$inferSelect
-
-export const services = sqliteTable(
-  'services',
-  {
-    id: text('id').primaryKey(),
-    creatorId: text('creator_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    title: text('title').notNull(),
-    category: text('category').notNull(),
-    price: integer('price').notNull(),
-    rating: real('rating').notNull().default(5),
-    reviewCount: integer('review_count').notNull().default(0),
-    badge: text('badge', { enum: ['pro', 'verified'] }),
-    imageUrl: text('image_url'),
-    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
-    createdAt: integer('created_at', { mode: 'timestamp_ms' })
-      .notNull()
-      .default(sql`(unixepoch() * 1000)`),
-  },
-  (table) => [
-    index('services_creator_id_idx').on(table.creatorId),
-    index('services_category_idx').on(table.category),
-    index('services_is_active_idx').on(table.isActive),
-  ],
-)
-
-export type ServiceRow = typeof services.$inferSelect
-export type NewServiceRow = typeof services.$inferInsert

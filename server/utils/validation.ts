@@ -32,7 +32,6 @@ export const registerSchema = z.object({
     .min(8, 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร')
     .max(128, 'รหัสผ่านยาวเกินไป'),
   role: z.enum(['creator', 'client'], { error: 'กรุณาเลือกบทบาทของคุณ' }),
-  acceptTerms: z.literal(true, { error: 'กรุณายอมรับเงื่อนไขการใช้งานและนโยบาย PDPA' }),
 })
 
 /** Parse and validate a JSON body, throwing a localized 422 on failure. */

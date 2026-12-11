@@ -11,7 +11,6 @@ interface RegisterPayload {
   email: string
   password: string
   role: 'creator' | 'client'
-  acceptTerms: boolean
 }
 
 export function useAuth() {
