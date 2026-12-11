@@ -100,7 +100,7 @@ async function handleLogout() {
           </p>
         </div>
         <span class="rounded-full bg-surface-container px-3 py-1 font-label text-label-sm text-on-surface-variant">
-          เฟส 2 · กำลังพัฒนา
+          เร็ว ๆ นี้
         </span>
       </div>
 
@@ -124,9 +124,9 @@ async function handleLogout() {
       <div class="flex items-center gap-3">
         <span class="material-symbols-outlined text-headline-sm text-primary" aria-hidden="true">verified_user</span>
         <div>
-          <h2 class="font-headline text-headline-sm text-on-surface">บัญชีของคุณถูกปกป้องด้วย session ฝั่งเซิร์ฟเวอร์</h2>
+          <h2 class="font-headline text-headline-sm text-on-surface">บัญชีของคุณได้รับการปกป้องอย่างปลอดภัย</h2>
           <p class="font-body text-body-md text-on-surface-variant">
-            รหัสผ่านถูกเก็บเป็น scrypt hash และ cookie เป็น httpOnly — ออกจากระบบได้ทุกอุปกรณ์เมื่อต้องการ
+            ข้อมูลส่วนตัวและรหัสผ่านถูกเก็บอย่างปลอดภัย และคุณสามารถออกจากระบบได้ทุกอุปกรณ์เมื่อต้องการ
           </p>
         </div>
       </div>

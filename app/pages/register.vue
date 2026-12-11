@@ -23,6 +23,7 @@ const form = reactive({
 
 const showPassword = ref(false)
 const submitting = ref(false)
+const trialLoading = ref(false)
 const errorMessage = ref('')
 
 function validate(): string | null {
@@ -60,6 +61,24 @@ async function onSubmit() {
     errorMessage.value = getApiErrorMessage(error, 'สมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง')
   } finally {
     submitting.value = false
+  }
+}
+
+async function loginAsTrial() {
+  errorMessage.value = ''
+  trialLoading.value = true
+
+  try {
+    await auth.login({
+      identifier: 'demo@pfoboard.th',
+      password: 'demo1234',
+      remember: true,
+    })
+    await navigateTo('/')
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error, 'เข้าสู่ระบบด้วยบัญชีทดลองไม่สำเร็จ กรุณาลองใหม่อีกครั้ง')
+  } finally {
+    trialLoading.value = false
   }
 }
 </script>
@@ -240,6 +259,26 @@ async function onSubmit() {
         <span>{{ submitting ? 'กำลังสร้างบัญชี…' : 'สมัครสมาชิก' }}</span>
       </button>
     </form>
+
+    <div class="rounded-sm border border-dashed border-outline bg-surface-container-low p-4">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="font-label text-label-md text-on-surface">ยังไม่พร้อมสมัคร?</p>
+          <p class="font-body text-label-sm text-on-surface-variant">
+            เข้าไปทดลองใช้งานในมุมมองครีเอเตอร์ก่อนได้ทันที
+          </p>
+        </div>
+        <button
+          type="button"
+          :disabled="trialLoading"
+          class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[6px] border border-primary bg-surface-container-lowest px-4 py-2 font-label text-label-sm text-primary transition-colors hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-60"
+          @click="loginAsTrial"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_circle</span>
+          {{ trialLoading ? 'กำลังเข้าใช้งาน…' : 'ทดลองใช้งาน' }}
+        </button>
+      </div>
+    </div>
 
     <footer class="border-t border-outline-variant/60 pt-4 text-center">
       <p class="font-body text-body-md text-on-surface-variant">

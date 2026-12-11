@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { PortfolioDetailResponse } from '#shared/types/portfolio'
+import type { PortfolioDetail, PortfolioDetailResponse } from '#shared/types/portfolio'
+import { mockPortfolioDetail } from '~/data/mock'
 
 const route = useRoute()
 const { user } = useAuth()
@@ -10,21 +11,19 @@ const { data, error } = await useFetch<PortfolioDetailResponse>(
   () => `/api/portfolios/${portfolioId.value}`,
 )
 
-if (error.value) {
-  const statusCode = error.value.statusCode ?? 500
+const fallbackPortfolio = mockPortfolioDetail(portfolioId.value)
+
+if (!data.value && !fallbackPortfolio) {
   throw createError({
-    statusCode,
-    statusMessage:
-      statusCode === 404 ? 'ไม่พบผลงานนี้ หรือถูกลบไปแล้ว' : 'โหลดผลงานไม่สำเร็จ',
+    statusCode: error.value?.statusCode ?? 404,
+    statusMessage: 'ไม่พบผลงานนี้ หรือถูกลบไปแล้ว',
     fatal: true,
   })
 }
 
-if (!data.value) {
-  throw createError({ statusCode: 404, statusMessage: 'ไม่พบผลงานนี้', fatal: true })
-}
-
-const portfolio = computed(() => data.value!.portfolio)
+const portfolio = computed<PortfolioDetail>(
+  () => data.value?.portfolio ?? fallbackPortfolio!,
+)
 const gallery = computed(() =>
   portfolio.value.images.length ? portfolio.value.images : [portfolio.value.coverImage],
 )
@@ -63,7 +62,7 @@ async function hireThisStyle() {
     return
   }
 
-  notice.value = 'ระบบส่งบรีฟจ้างงานจะเปิดให้ใช้ในเฟสถัดไป'
+  notice.value = 'ระบบส่งบรีฟจะเปิดใช้งานเร็ว ๆ นี้'
 }
 
 async function saveToCollection() {

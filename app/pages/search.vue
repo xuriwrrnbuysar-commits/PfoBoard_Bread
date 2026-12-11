@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CreatorListItem } from '#shared/types/creator'
 import type { PortfolioListItem } from '#shared/types/portfolio'
-import { categories } from '~/data/discovery'
+import { categories, mockCreatorList, mockPortfolioList } from '~/data/mock'
 
 useHead({
   title: 'ค้นหาผลงานและครีเอเตอร์ — PfoBoard',
@@ -66,7 +66,20 @@ const { data: worksData, pending: worksPending, error: worksError, refresh: refr
       if (range.minPrice !== undefined) query.minPrice = range.minPrice
       if (range.maxPrice !== undefined) query.maxPrice = range.maxPrice
 
-      return await $fetch<{ portfolios: PortfolioListItem[] }>('/api/portfolios', { query })
+      try {
+        return await $fetch<{ portfolios: PortfolioListItem[] }>('/api/portfolios', { query })
+      } catch {
+        return {
+          portfolios: mockPortfolioList({
+            q: searchQuery.value,
+            category: activeCategory.value,
+            minPrice: range.minPrice,
+            maxPrice: range.maxPrice,
+            available: availableOnly.value,
+            limit: 24,
+          }),
+        }
+      }
     },
     { watch: [searchQuery, activeCategory, priceRange, availableOnly] },
   )
@@ -79,7 +92,17 @@ const { data: creatorsData, pending: creatorsPending, error: creatorsError, refr
       if (searchQuery.value) query.q = searchQuery.value
       if (availableOnly.value) query.available = 'true'
 
-      return await $fetch<{ creators: CreatorListItem[] }>('/api/creators', { query })
+      try {
+        return await $fetch<{ creators: CreatorListItem[] }>('/api/creators', { query })
+      } catch {
+        return {
+          creators: mockCreatorList({
+            q: searchQuery.value,
+            available: availableOnly.value,
+            limit: 24,
+          }),
+        }
+      }
     },
     { watch: [searchQuery, availableOnly] },
   )
@@ -161,7 +184,7 @@ const categoryLabel = (id: string) => categories.find((category) => category.id 
             v-model="searchInput"
             type="search"
             aria-label="ค้นหาผลงานหรือทักษะ"
-            placeholder="พิมพ์คำค้นหา เช่น โลโก้, ภาพประกอบ, UI/UX..."
+            placeholder="ลองค้นหา โลโก้, บรรจุภัณฑ์, เว็บไซต์, ภาพประกอบ..."
             class="w-full border-0 bg-transparent px-3 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0"
           >
           <button

@@ -27,7 +27,7 @@
 
       <div class="mt-6 flex flex-col gap-2 border-t border-outline-variant/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
         <p class="font-body text-label-sm text-on-surface-variant">
-          © {{ year }} PfoBoard — Built with Nuxt &amp; SQLite
+          © {{ year }} PfoBoard · พื้นที่สร้างสรรค์ของครีเอเตอร์ไทย
         </p>
         <p class="font-body text-label-sm text-on-surface-variant">ข้อกำหนด · ความเป็นส่วนตัว · ช่วยเหลือ</p>
       </div>

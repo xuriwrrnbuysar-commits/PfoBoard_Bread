@@ -17,11 +17,14 @@ const form = reactive({
 
 const showPassword = ref(false)
 const submitting = ref(false)
+const trialLoading = ref<'creator' | 'client' | ''>('')
 const errorMessage = ref('')
 const infoMessage = ref('')
-const isDev = import.meta.dev
 
-const demoAccount = { email: 'demo@pfoboard.th', password: 'demo1234' }
+const trialAccounts = {
+  creator: { identifier: 'demo@pfoboard.th', password: 'demo1234' },
+  client: { identifier: 'client@pfoboard.th', password: 'client1234' },
+} as const
 
 function safeRedirect(value: unknown): string {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return '/'
@@ -52,16 +55,27 @@ async function onSubmit() {
   }
 }
 
-function fillDemoAccount() {
-  form.identifier = demoAccount.email
-  form.password = demoAccount.password
+async function loginAsTrial(role: 'creator' | 'client') {
   errorMessage.value = ''
   infoMessage.value = ''
+  trialLoading.value = role
+
+  try {
+    await auth.login({
+      ...trialAccounts[role],
+      remember: true,
+    })
+    await navigateTo(safeRedirect(route.query.redirect))
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error, 'เข้าสู่ระบบด้วยบัญชีทดลองไม่สำเร็จ กรุณาลองใหม่อีกครั้ง')
+  } finally {
+    trialLoading.value = ''
+  }
 }
 
 function showResetNotice() {
   errorMessage.value = ''
-  infoMessage.value = 'ระบบรีเซ็ตรหัสผ่านจะเปิดให้ใช้ในเฟสถัดไป — ตอนนี้สามารถทดลองด้วยบัญชีตัวอย่างได้เลย'
+  infoMessage.value = 'ระบบรีเซ็ตรหัสผ่านจะเปิดให้ใช้เร็ว ๆ นี้'
 }
 </script>
 
@@ -198,21 +212,36 @@ function showResetNotice() {
       </button>
     </form>
 
-    <div v-if="isDev" class="rounded-sm border border-dashed border-outline bg-surface-container-low p-3">
+    <div class="rounded-sm border border-dashed border-outline bg-surface-container-low p-4">
       <div class="flex items-start gap-2">
-        <span class="material-symbols-outlined mt-0.5 text-title-md text-primary" aria-hidden="true">key</span>
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <p class="font-label text-label-sm text-on-surface">บัญชีทดลองสำหรับพัฒนา</p>
-          <p class="truncate font-mono text-mono-sm text-on-surface-variant">
-            demo@pfoboard.th · demo1234
-          </p>
-          <button
-            type="button"
-            class="self-start font-label text-label-sm text-primary underline-offset-2 hover:underline"
-            @click="fillDemoAccount"
-          >
-            กรอกข้อมูลให้อัตโนมัติ
-          </button>
+        <span class="material-symbols-outlined mt-0.5 text-title-md text-primary" aria-hidden="true">play_circle</span>
+        <div class="flex min-w-0 flex-1 flex-col gap-2">
+          <div>
+            <p class="font-label text-label-md text-on-surface">ทดลองใช้งานก่อนสมัคร</p>
+            <p class="font-body text-label-sm text-on-surface-variant">
+              เข้าไปดูหน้าจัดการงานในมุมมองครีเอเตอร์หรือผู้ว่าจ้างได้ทันที
+            </p>
+          </div>
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              :disabled="Boolean(trialLoading)"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[6px] border border-primary bg-surface-container-lowest px-3 py-2 font-label text-label-sm text-primary transition-colors hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-60"
+              @click="loginAsTrial('creator')"
+            >
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">palette</span>
+              {{ trialLoading === 'creator' ? 'กำลังเข้าใช้งาน…' : 'ทดลองเป็นครีเอเตอร์' }}
+            </button>
+            <button
+              type="button"
+              :disabled="Boolean(trialLoading)"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[6px] border border-primary bg-surface-container-lowest px-3 py-2 font-label text-label-sm text-primary transition-colors hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-60"
+              @click="loginAsTrial('client')"
+            >
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">work</span>
+              {{ trialLoading === 'client' ? 'กำลังเข้าใช้งาน…' : 'ทดลองเป็นผู้ว่าจ้าง' }}
+            </button>
+          </div>
         </div>
       </div>
     </div>

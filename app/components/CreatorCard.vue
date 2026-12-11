@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import type { Creator } from '~/data/discovery'
+import type { MockCreator } from '#shared/mock'
 
-defineProps<{ creator: Creator }>()
+defineProps<{ creator: MockCreator }>()
 
-const { user } = useAuth()
 const priceFormatter = new Intl.NumberFormat('th-TH')
 </script>
 
@@ -12,16 +11,21 @@ const priceFormatter = new Intl.NumberFormat('th-TH')
     class="flex flex-col justify-between gap-3 rounded-sm border border-outline-variant bg-surface-container-low p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
   >
     <header class="flex items-center gap-3">
-      <UserAvatar :name="creator.name" size="lg" />
+      <UserAvatar :name="creator.name" :src="creator.avatarUrl" size="lg" />
       <div class="min-w-0 flex-1">
         <h3 class="truncate font-title text-title-md text-on-surface">{{ creator.name }}</h3>
         <p class="truncate font-body text-body-md text-on-surface-variant">{{ creator.specialties }}</p>
       </div>
     </header>
 
-    <p class="font-body text-body-md text-on-surface-variant">
-      เริ่มต้น ฿{{ priceFormatter.format(creator.startingPrice) }} • {{ creator.responseTime }}
-    </p>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-body-md text-on-surface-variant">
+      <span class="inline-flex items-center gap-1 text-primary">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">star</span>
+        <span class="font-label text-label-md tabular-nums">{{ creator.rating.toFixed(1) }}</span>
+      </span>
+      <span>งานสำเร็จ {{ creator.completedJobs }} งาน</span>
+      <span>เริ่มต้น ฿{{ priceFormatter.format(creator.startingPrice) }}</span>
+    </div>
 
     <footer class="flex items-center justify-between border-t border-outline-variant/60 pt-2">
       <span
@@ -35,7 +39,7 @@ const priceFormatter = new Intl.NumberFormat('th-TH')
         {{ creator.available ? 'พร้อมรับงาน' : 'คิวเต็มสัปดาห์นี้' }}
       </span>
       <NuxtLink
-        :to="user ? '/dashboard' : '/login'"
+        :to="`/creators/${creator.username}`"
         class="font-label text-label-md text-primary transition-colors hover:text-secondary"
       >
         ดูโปรไฟล์

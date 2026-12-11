@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CreatorProfileResponse } from '#shared/types/creator'
+import { mockCreatorProfile } from '~/data/mock'
 
 const route = useRoute()
 const { user } = useAuth()
@@ -10,22 +11,26 @@ const { data, error } = await useFetch<CreatorProfileResponse>(
   () => `/api/creators/${username.value}`,
 )
 
-if (error.value) {
-  const statusCode = error.value.statusCode ?? 500
+const fallbackProfile = mockCreatorProfile(username.value)
+
+if (!data.value && !fallbackProfile) {
   throw createError({
-    statusCode,
-    statusMessage:
-      statusCode === 404 ? 'ไม่พบครีเอเตอร์รายนี้' : 'โหลดโปรไฟล์ครีเอเตอร์ไม่สำเร็จ',
+    statusCode: error.value?.statusCode ?? 404,
+    statusMessage: 'ไม่พบครีเอเตอร์รายนี้',
     fatal: true,
   })
 }
 
-if (!data.value) {
-  throw createError({ statusCode: 404, statusMessage: 'ไม่พบครีเอเตอร์รายนี้', fatal: true })
-}
+const profile = computed<CreatorProfileResponse>(
+  () =>
+    data.value ?? {
+      creator: fallbackProfile!.creator,
+      portfolios: fallbackProfile!.portfolios,
+    },
+)
 
-const creator = computed(() => data.value!.creator)
-const portfolios = computed(() => data.value!.portfolios)
+const creator = computed(() => profile.value.creator)
+const portfolios = computed(() => profile.value.portfolios)
 
 const specialtyTags = computed(() =>
   creator.value.specialties

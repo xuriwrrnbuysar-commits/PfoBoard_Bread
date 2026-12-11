@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Portfolio } from '~/data/discovery'
+import type { PortfolioListItem } from '#shared/types/portfolio'
 
-defineProps<{ portfolio: Portfolio }>()
+defineProps<{ portfolio: PortfolioListItem }>()
 </script>
 
 <template>
@@ -45,7 +45,7 @@ defineProps<{ portfolio: Portfolio }>()
             <UserAvatar :name="portfolio.creator" size="xs" />
             <span class="truncate font-label text-label-md text-on-surface">{{ portfolio.creator }}</span>
           </div>
-          <div class="flex items-center gap-1 text-on-surface-variant">
+          <div class="flex shrink-0 items-center gap-1 text-on-surface-variant">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite</span>
             <span class="font-label text-label-sm tabular-nums">{{ portfolio.likes }}</span>
           </div>

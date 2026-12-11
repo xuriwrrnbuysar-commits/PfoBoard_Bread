@@ -21,11 +21,11 @@ if (created.length > 0) {
 
 console.log(
   profilesCreated > 0
-    ? `✓ สร้างโปรไฟล์ครีเอเตอร์ ${profilesCreated} รายการ`
-    : '• โปรไฟล์ครีเอเตอร์มีอยู่ครบแล้ว',
+    ? `✓ เตรียมโปรไฟล์ครีเอเตอร์ ${profilesCreated} รายการ`
+    : '• ไม่พบโปรไฟล์ครีเอเตอร์',
 )
 console.log(
   portfoliosCreated > 0
-    ? `✓ สร้างผลงานตัวอย่าง ${portfoliosCreated} รายการ`
-    : '• ผลงานตัวอย่างมีอยู่ครบแล้ว',
+    ? `✓ เตรียมผลงานตัวอย่าง ${portfoliosCreated} รายการ`
+    : '• ไม่พบผลงานตัวอย่าง',
 )
