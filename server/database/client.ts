@@ -1,7 +1,8 @@
 import { mkdirSync } from 'node:fs'
-import { dirname, isAbsolute, resolve } from 'node:path'
+import { dirname } from 'node:path'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
+import { getDatabasePath, isVercel } from './path'
 import * as schema from './schema'
 
 /**
@@ -37,10 +38,7 @@ CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS sessions_expires_at_idx ON sessions (expires_at);
 `
 
-export function getDatabasePath(): string {
-  const configured = process.env.NUXT_DATABASE_PATH || './data/pfoboard.db'
-  return isAbsolute(configured) ? configured : resolve(process.cwd(), configured)
-}
+export { getDatabasePath }
 
 function createInstance() {
   const file = getDatabasePath()
@@ -50,7 +48,14 @@ function createInstance() {
   sqlite.pragma('journal_mode = WAL')
   sqlite.pragma('foreign_keys = ON')
   sqlite.pragma('busy_timeout = 5000')
+
+  // สร้างตาราง/ดัชนีที่ยังไม่มีทุกครั้งที่เชื่อมต่อ
+  // (จำเป็นบน Vercel เพราะไฟล์ใน /tmp อาจถูกล้างเมื่อ instance เริ่มใหม่)
   sqlite.exec(SCHEMA_SQL)
+
+  if (isVercel()) {
+    console.info(`[pfoboard] Vercel: ใช้ SQLite ชั่วคราวที่ ${file} (ข้อมูลจะหายเมื่อ instance รีเซ็ต)`)
+  }
 
   return { sqlite, db: drizzle(sqlite, { schema }) }
 }
