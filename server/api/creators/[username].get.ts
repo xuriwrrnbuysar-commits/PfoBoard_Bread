@@ -5,9 +5,12 @@ import type {
   CreatorProfileResponse,
 } from '#shared/types/creator'
 import { db } from '../../database/client'
+import { ensureDemoData } from '../../database/seed'
 import { creatorProfiles, portfolios, users } from '../../database/schema'
 
 export default defineEventHandler(async (event): Promise<CreatorProfileResponse> => {
+  await ensureDemoData()
+
   const username = getRouterParam(event, 'username')
 
   if (!username) {

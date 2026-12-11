@@ -3,6 +3,7 @@ import { createError, getQuery } from 'h3'
 import { z } from 'zod'
 import type { CreatorListItem, CreatorListResponse } from '#shared/types/creator'
 import { db } from '../../database/client'
+import { ensureDemoData } from '../../database/seed'
 import { creatorProfiles, portfolios, users } from '../../database/schema'
 
 const querySchema = z.object({
@@ -15,6 +16,8 @@ const querySchema = z.object({
 })
 
 export default defineEventHandler(async (event): Promise<CreatorListResponse> => {
+  await ensureDemoData()
+
   const parsed = querySchema.safeParse(getQuery(event))
 
   if (!parsed.success) {

@@ -3,6 +3,7 @@ import { createError, getQuery } from 'h3'
 import { z } from 'zod'
 import type { PortfolioListItem } from '#shared/types/portfolio'
 import { db } from '../../database/client'
+import { ensureDemoData } from '../../database/seed'
 import { portfolios, users } from '../../database/schema'
 
 const querySchema = z.object({
@@ -19,6 +20,8 @@ const querySchema = z.object({
 })
 
 export default defineEventHandler(async (event): Promise<{ portfolios: PortfolioListItem[] }> => {
+  await ensureDemoData()
+
   const parsed = querySchema.safeParse(getQuery(event))
 
   if (!parsed.success) {

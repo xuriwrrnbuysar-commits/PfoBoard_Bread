@@ -6,6 +6,7 @@ import type {
   PortfolioProcessStep,
 } from '#shared/types/portfolio'
 import { db } from '../../database/client'
+import { ensureDemoData } from '../../database/seed'
 import { creatorProfiles, portfolios, users } from '../../database/schema'
 
 function parseStringArray(value: string): string[] {
@@ -34,6 +35,8 @@ function parseProcessSteps(value: string): PortfolioProcessStep[] {
 }
 
 export default defineEventHandler(async (event): Promise<PortfolioDetailResponse> => {
+  await ensureDemoData()
+
   const id = getRouterParam(event, 'id')
 
   if (!id) {

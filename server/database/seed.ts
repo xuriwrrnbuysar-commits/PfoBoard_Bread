@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { eq } from 'drizzle-orm'
+import { count, eq } from 'drizzle-orm'
 import { db } from './client'
 import { creatorProfiles, portfolios, users, type NewPortfolioRow } from './schema'
 import { hashPassword } from '../utils/password'
@@ -422,4 +422,32 @@ export async function seedPortfolios(): Promise<number> {
   }
 
   return created
+}
+
+let ensurePromise: Promise<void> | null = null
+
+/**
+ * Make sure demo data exists before serving a request. On serverless hosts the
+ * SQLite file in /tmp starts empty on every cold instance, so pages would 404
+ * even though the seed plugin already ran on another instance.
+ */
+export function ensureDemoData(): Promise<void> {
+  ensurePromise ??= (async () => {
+    const [userCount] = await db.select({ value: count() }).from(users)
+    const [portfolioCount] = await db.select({ value: count() }).from(portfolios)
+
+    if (Number(userCount?.value ?? 0) === 0) {
+      await seedDemoUsers()
+    }
+
+    if (Number(portfolioCount?.value ?? 0) === 0) {
+      await seedCreatorProfiles()
+      await seedPortfolios()
+    }
+  })().catch((error: unknown) => {
+    ensurePromise = null
+    throw error
+  })
+
+  return ensurePromise
 }
