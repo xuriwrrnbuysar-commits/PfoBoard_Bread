@@ -1,0 +1,271 @@
+<script setup lang="ts">
+import type { CreatorProfileResponse } from '#shared/types/creator'
+
+const route = useRoute()
+const { user } = useAuth()
+
+const username = computed(() => String(route.params.username ?? ''))
+
+const { data, error } = await useFetch<CreatorProfileResponse>(
+  () => `/api/creators/${username.value}`,
+)
+
+if (error.value) {
+  throw createError({
+    statusCode: error.value.statusCode ?? 500,
+    statusMessage: error.value.statusMessage ?? 'โหลดโปรไฟล์ครีเอเตอร์ไม่สำเร็จ',
+    fatal: true,
+  })
+}
+
+if (!data.value) {
+  throw createError({ statusCode: 404, statusMessage: 'ไม่พบครีเอเตอร์รายนี้', fatal: true })
+}
+
+const creator = computed(() => data.value!.creator)
+const portfolios = computed(() => data.value!.portfolios)
+
+const specialtyTags = computed(() =>
+  creator.value.specialties
+    .split('•')
+    .map((item) => item.trim())
+    .filter(Boolean),
+)
+
+const coverImage = computed(
+  () => creator.value.coverImage ?? portfolios.value[0]?.image ?? '/images/hero-studio.svg',
+)
+
+const notice = ref('')
+
+useHead(() => ({
+  title: `${creator.value.name} — PfoBoard`,
+  meta: [
+    {
+      name: 'description',
+      content: creator.value.bio ?? `${creator.value.name} ครีเอเตอร์บน PfoBoard`,
+    },
+  ],
+}))
+
+async function requireLogin(action: () => void) {
+  notice.value = ''
+  if (!user.value) {
+    await navigateTo({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+  action()
+}
+
+function follow() {
+  requireLogin(() => {
+    notice.value = 'ระบบติดตามครีเอเตอร์จะเปิดให้ใช้ในเฟสถัดไป'
+  })
+}
+
+function message() {
+  requireLogin(() => {
+    notice.value = 'ระบบแชทจะเปิดให้ใช้ในเฟสถัดไป'
+  })
+}
+
+function hire() {
+  requireLogin(() => {
+    document.getElementById('creator-portfolios')?.scrollIntoView({ behavior: 'smooth' })
+    notice.value = 'เลือกผลงานที่ต้องการแล้วกด “จ้างงานสไตล์นี้” เพื่อเริ่มส่งบรีฟ'
+  })
+}
+</script>
+
+<template>
+  <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div class="flex flex-col gap-8">
+      <section class="overflow-hidden rounded-md border border-outline-variant bg-surface-container-low shadow-sm">
+        <div class="h-48 overflow-hidden border-b border-outline-variant bg-surface-container sm:h-56">
+          <img :src="coverImage" :alt="`ภาพปก ${creator.name}`" class="h-full w-full object-cover">
+        </div>
+
+        <div class="flex flex-col justify-between gap-4 px-6 pb-6 pt-4 md:flex-row md:items-end sm:px-8">
+          <div class="flex items-end gap-4">
+            <div class="-mt-14 shrink-0 rounded-full border-4 border-surface-container-low shadow-sm">
+              <UserAvatar :name="creator.name" :src="creator.avatarUrl" size="xl" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h1 class="font-headline text-headline-lg text-on-surface">{{ creator.name }}</h1>
+                <span
+                  class="rounded-full px-2.5 py-0.5 font-label text-label-sm"
+                  :class="creator.available ? 'bg-accent text-on-accent' : 'bg-surface-container text-on-surface-variant'"
+                >
+                  {{ creator.available ? 'พร้อมรับงาน' : 'คิวเต็ม' }}
+                </span>
+              </div>
+              <p class="font-body text-body-md text-on-surface-variant">
+                {{ creator.specialties }} • เริ่มต้น ฿{{ creator.startingPrice.toLocaleString('th-TH') }}
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
+              @click="follow"
+            >
+              ติดตาม
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
+              @click="message"
+            >
+              ส่งข้อความ
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center justify-center rounded bg-primary px-5 py-2.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary"
+              @click="hire"
+            >
+              จ้างงานจากผลงาน
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div
+        v-if="notice"
+        role="status"
+        class="rounded-[6px] border border-accent/50 bg-accent-container px-4 py-2.5 font-body text-body-md text-on-accent-container"
+      >
+        {{ notice }}
+      </div>
+
+      <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        <div class="flex flex-col gap-6 lg:col-span-4">
+          <section class="flex flex-col gap-4 rounded-sm border border-outline-variant bg-surface-container-low p-6 shadow-sm">
+            <h2 class="font-headline text-headline-sm text-on-surface">เกี่ยวกับครีเอเตอร์</h2>
+            <p class="font-body text-body-md text-on-surface-variant">
+              {{ creator.bio ?? 'ครีเอเตอร์คุณภาพจาก PfoBoard พร้อมรับงานออกแบบและงานสร้างสรรค์' }}
+            </p>
+            <div v-if="specialtyTags.length" class="flex flex-wrap gap-2 border-t border-outline-variant/60 pt-2">
+              <span
+                v-for="tag in specialtyTags"
+                :key="tag"
+                class="rounded bg-surface-container px-3 py-1 font-label text-label-sm text-on-surface"
+              >
+                {{ tag }}
+              </span>
+            </div>
+          </section>
+
+          <section class="flex flex-col gap-4 rounded-sm border border-outline-variant bg-surface-container-low p-6 shadow-sm">
+            <h2 class="font-headline text-headline-sm text-on-surface">สถิติการทำงาน</h2>
+            <div class="grid grid-cols-3 gap-2 border-y border-outline-variant/60 py-3 text-center">
+              <div>
+                <span class="block font-headline text-headline-sm tabular-nums text-on-surface">
+                  {{ creator.rating.toFixed(1) }}
+                </span>
+                <span class="font-label text-label-sm text-on-surface-variant">คะแนนรีวิว</span>
+              </div>
+              <div>
+                <span class="block font-headline text-headline-sm tabular-nums text-on-surface">
+                  {{ creator.completedJobs }}
+                </span>
+                <span class="font-label text-label-sm text-on-surface-variant">งานสำเร็จ</span>
+              </div>
+              <div>
+                <span class="block font-headline text-headline-sm text-on-surface">
+                  {{ creator.portfolioCount }}
+                </span>
+                <span class="font-label text-label-sm text-on-surface-variant">ผลงาน</span>
+              </div>
+            </div>
+            <p class="font-body text-body-md text-on-surface-variant">{{ creator.responseTime }}</p>
+          </section>
+
+          <section class="flex flex-col gap-4 rounded-sm border border-outline-variant bg-surface-container-low p-6 shadow-sm">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-sm text-on-surface">รีวิวจากผู้ว่าจ้าง</h2>
+              <span class="font-label text-label-md tabular-nums text-primary">
+                ★ {{ creator.rating.toFixed(1) }}
+              </span>
+            </div>
+            <p class="rounded border border-dashed border-outline-variant bg-surface-container-lowest px-4 py-6 text-center font-body text-body-md text-on-surface-variant">
+              ยังไม่มีรีวิวที่แสดงในขณะนี้ — รีวิวจะปรากฏหลังงานเสร็จสมบูรณ์
+            </p>
+          </section>
+        </div>
+
+        <div class="flex flex-col gap-8 lg:col-span-8">
+          <section id="creator-portfolios" class="flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-md text-on-surface">
+                ผลงานในบอร์ด ({{ portfolios.length }})
+              </h2>
+              <span class="font-label text-label-md text-on-surface-variant">เรียงตามล่าสุด</span>
+            </div>
+
+            <div v-if="portfolios.length" class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <NuxtLink
+                v-for="portfolio in portfolios"
+                :key="portfolio.id"
+                :to="`/portfolio/${portfolio.id}`"
+                class="group overflow-hidden rounded-sm border border-outline-variant bg-surface-container-low shadow-sm transition-shadow hover:shadow-md"
+              >
+                <div class="aspect-[4/3] overflow-hidden bg-surface-container">
+                  <img
+                    :src="portfolio.image"
+                    :alt="portfolio.title"
+                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    loading="lazy"
+                  >
+                </div>
+                <div class="flex items-center justify-between gap-2 p-4">
+                  <div class="min-w-0">
+                    <h3 class="truncate font-title text-title-md text-on-surface">{{ portfolio.title }}</h3>
+                    <p class="truncate font-body text-body-md text-on-surface-variant">{{ portfolio.tags }}</p>
+                  </div>
+                  <span class="shrink-0 font-label text-label-sm tabular-nums text-on-surface-variant">
+                    {{ portfolio.likes }} ♥
+                  </span>
+                </div>
+              </NuxtLink>
+            </div>
+            <p v-else class="rounded border border-dashed border-outline-variant px-6 py-12 text-center font-body text-body-md text-on-surface-variant">
+              ครีเอเตอร์รายนี้ยังไม่มีผลงานเผยแพร่
+            </p>
+          </section>
+
+          <section v-if="portfolios.length" class="flex flex-col gap-4">
+            <h2 class="font-headline text-headline-md text-on-surface">แพ็กเกจบริการที่เปิดรับ</h2>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <article
+                v-for="portfolio in portfolios.slice(0, 4)"
+                :key="`package-${portfolio.id}`"
+                class="flex flex-col justify-between gap-4 rounded-sm border border-outline-variant bg-surface-container-low p-5 shadow-sm"
+              >
+                <div class="flex flex-col gap-1">
+                  <h3 class="font-title text-title-md text-on-surface">{{ portfolio.title }}</h3>
+                  <p class="font-body text-body-md text-on-surface-variant">
+                    {{ portfolio.tags }} • ปรับแต่งตามบรีฟ
+                  </p>
+                </div>
+                <div class="flex items-center justify-between border-t border-outline-variant/60 pt-3">
+                  <span class="font-headline text-headline-sm tabular-nums text-primary">
+                    ฿{{ portfolio.startingPrice.toLocaleString('th-TH') }}
+                  </span>
+                  <NuxtLink
+                    :to="`/portfolio/${portfolio.id}`"
+                    class="font-label text-label-md text-primary hover:underline"
+                  >
+                    ดูรายละเอียด
+                  </NuxtLink>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

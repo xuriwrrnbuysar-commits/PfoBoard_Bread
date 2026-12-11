@@ -228,7 +228,7 @@ function resetFilters() {
           </p>
         </div>
         <NuxtLink
-          to="/register"
+          to="/search?tab=creators"
           class="font-label text-label-md text-primary transition-colors hover:text-secondary hover:underline"
         >
           ดูครีเอเตอร์ทั้งหมด

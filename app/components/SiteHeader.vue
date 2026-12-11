@@ -17,7 +17,7 @@ watch(
 async function submitSearch() {
   mobileSearchOpen.value = false
   await navigateTo({
-    path: '/',
+    path: '/search',
     query: searchTerm.value.trim() ? { q: searchTerm.value.trim() } : {},
   })
 }

@@ -36,6 +36,41 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS sessions_expires_at_idx ON sessions (expires_at);
+
+CREATE TABLE IF NOT EXISTS creator_profiles (
+  user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  specialties TEXT NOT NULL,
+  rating REAL NOT NULL DEFAULT 0,
+  completed_jobs INTEGER NOT NULL DEFAULT 0,
+  response_time TEXT NOT NULL DEFAULT 'ตอบกลับใน 1 ชม.',
+  starting_price INTEGER NOT NULL DEFAULT 0,
+  available INTEGER NOT NULL DEFAULT 1,
+  cover_image TEXT
+);
+
+CREATE TABLE IF NOT EXISTS portfolios (
+  id TEXT PRIMARY KEY NOT NULL,
+  creator_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  tags TEXT NOT NULL,
+  description TEXT NOT NULL,
+  cover_image TEXT NOT NULL,
+  images TEXT NOT NULL DEFAULT '[]',
+  tools TEXT NOT NULL DEFAULT '[]',
+  process_steps TEXT NOT NULL DEFAULT '[]',
+  starting_price INTEGER NOT NULL DEFAULT 0,
+  likes INTEGER NOT NULL DEFAULT 0,
+  views INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'available',
+  published_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS portfolios_creator_id_idx ON portfolios (creator_id);
+CREATE INDEX IF NOT EXISTS portfolios_category_idx ON portfolios (category);
+CREATE INDEX IF NOT EXISTS portfolios_status_idx ON portfolios (status);
+CREATE INDEX IF NOT EXISTS portfolios_published_at_idx ON portfolios (published_at);
 `
 
 export { getDatabasePath }

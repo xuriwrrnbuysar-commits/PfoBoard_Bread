@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const users = sqliteTable(
   'users',
@@ -49,3 +49,59 @@ export const sessions = sqliteTable(
 export type UserRow = typeof users.$inferSelect
 export type NewUserRow = typeof users.$inferInsert
 export type SessionRow = typeof sessions.$inferSelect
+
+export const creatorProfiles = sqliteTable('creator_profiles', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  specialties: text('specialties').notNull(),
+  rating: real('rating').notNull().default(0),
+  completedJobs: integer('completed_jobs').notNull().default(0),
+  responseTime: text('response_time').notNull().default('ตอบกลับใน 1 ชม.'),
+  startingPrice: integer('starting_price').notNull().default(0),
+  available: integer('available', { mode: 'boolean' }).notNull().default(true),
+  coverImage: text('cover_image'),
+})
+
+export const portfolios = sqliteTable(
+  'portfolios',
+  {
+    id: text('id').primaryKey(),
+    creatorId: text('creator_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    category: text('category').notNull(),
+    tags: text('tags').notNull(),
+    description: text('description').notNull(),
+    coverImage: text('cover_image').notNull(),
+    // JSON arrays stored as text (images, tools, processSteps)
+    images: text('images').notNull().default('[]'),
+    tools: text('tools').notNull().default('[]'),
+    processSteps: text('process_steps').notNull().default('[]'),
+    startingPrice: integer('starting_price').notNull().default(0),
+    likes: integer('likes').notNull().default(0),
+    views: integer('views').notNull().default(0),
+    status: text('status', { enum: ['available', 'full'] })
+      .notNull()
+      .default('available'),
+    publishedAt: integer('published_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    index('portfolios_creator_id_idx').on(table.creatorId),
+    index('portfolios_category_idx').on(table.category),
+    index('portfolios_status_idx').on(table.status),
+    index('portfolios_published_at_idx').on(table.publishedAt),
+  ],
+)
+
+export type CreatorProfileRow = typeof creatorProfiles.$inferSelect
+export type NewCreatorProfileRow = typeof creatorProfiles.$inferInsert
+export type PortfolioRow = typeof portfolios.$inferSelect
+export type NewPortfolioRow = typeof portfolios.$inferInsert
