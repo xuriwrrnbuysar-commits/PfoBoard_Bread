@@ -36,6 +36,23 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS sessions_expires_at_idx ON sessions (expires_at);
+
+CREATE TABLE IF NOT EXISTS services (
+  id TEXT PRIMARY KEY NOT NULL,
+  creator_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  price INTEGER NOT NULL,
+  rating REAL NOT NULL DEFAULT 5,
+  review_count INTEGER NOT NULL DEFAULT 0,
+  badge TEXT,
+  image_url TEXT,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS services_creator_id_idx ON services (creator_id);
+CREATE INDEX IF NOT EXISTS services_category_idx ON services (category);
+CREATE INDEX IF NOT EXISTS services_is_active_idx ON services (is_active);
 `
 
 export { getDatabasePath }
