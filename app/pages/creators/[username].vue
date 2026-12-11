@@ -11,9 +11,11 @@ const { data, error } = await useFetch<CreatorProfileResponse>(
 )
 
 if (error.value) {
+  const statusCode = error.value.statusCode ?? 500
   throw createError({
-    statusCode: error.value.statusCode ?? 500,
-    statusMessage: error.value.statusMessage ?? 'โหลดโปรไฟล์ครีเอเตอร์ไม่สำเร็จ',
+    statusCode,
+    statusMessage:
+      statusCode === 404 ? 'ไม่พบครีเอเตอร์รายนี้' : 'โหลดโปรไฟล์ครีเอเตอร์ไม่สำเร็จ',
     fatal: true,
   })
 }
