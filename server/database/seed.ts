@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { count, eq } from 'drizzle-orm'
-import { categoryLabel, mockCreators, mockPortfolios } from '#shared/mock'
+import { mockCreators, mockPortfolios } from '#shared/mock'
 import { db } from './client'
 import {
   creatorProfiles,
@@ -12,6 +12,7 @@ import {
   type NewPortfolioRow,
 } from './schema'
 import { hashPassword } from '../utils/password'
+import { buildServicePackages } from '../utils/service-packages'
 
 interface DemoAccount {
   email: string
@@ -90,35 +91,6 @@ const DEMO_PORTFOLIOS: DemoPortfolio[] = mockPortfolios.map((portfolio) => ({
   status: portfolio.status,
   publishedAt: new Date(portfolio.publishedAt),
 }))
-
-const CATEGORY_DELIVERABLES: Record<string, string[]> = {
-  branding: ['โลโก้พร้อมใช้', 'คู่มือแบรนด์', 'ตัวอย่างการใช้งาน'],
-  packaging: ['แบบบรรจุภัณฑ์', 'ฉลากสินค้า', 'ไฟล์พร้อมพิมพ์'],
-  uiux: ['หน้าจอต้นแบบ', 'ไฟล์ส่งต่อทีมพัฒนา', 'ตัวอย่างการใช้งาน'],
-  illustration: ['ภาพประกอบ', 'ไฟล์ความละเอียดสูง', 'ขนาดสำหรับโซเชียล'],
-  photo: ['ภาพที่ปรับแต่งแล้ว', 'ไฟล์สำหรับโซเชียล', 'สิทธิ์ใช้งานเต็ม'],
-  marketing: ['แผนคอนเทนต์', 'ข้อความโฆษณา', 'ตัวอย่างภาพโพสต์'],
-}
-
-interface PackagePlan {
-  key: string
-  name: string
-  multiplier: number
-  deliveryDays: number
-  revisions: number
-  scope: string
-  recommended: boolean
-}
-
-const PACKAGE_PLANS: PackagePlan[] = [
-  { key: 'basic', name: 'แพ็กเกจเริ่มต้น', multiplier: 1, deliveryDays: 5, revisions: 2, scope: '1 ชิ้นงาน', recommended: false },
-  { key: 'standard', name: 'แพ็กเกจมาตรฐาน', multiplier: 1.8, deliveryDays: 10, revisions: 3, scope: '2 ชิ้นงาน', recommended: true },
-  { key: 'premium', name: 'แพ็กเกจพรีเมียม', multiplier: 3, deliveryDays: 14, revisions: 5, scope: 'ครบชุด', recommended: false },
-]
-
-function packagePrice(base: number, multiplier: number): number {
-  return Math.max(base, Math.round((base * multiplier) / 100) * 100)
-}
 
 /**
  * Insert the demo accounts that do not exist yet. Safe to call on every boot.
@@ -286,38 +258,33 @@ export async function seedServices(): Promise<number> {
         },
       })
 
-    for (const [index, plan] of PACKAGE_PLANS.entries()) {
-      const deliverables = [
-        ...(CATEGORY_DELIVERABLES[portfolio.category] ?? ['ไฟล์พร้อมใช้งาน']),
-        `แก้ไขได้ ${plan.revisions} ครั้ง`,
-      ]
-
+    for (const plan of buildServicePackages(portfolio.startingPrice, portfolio.category)) {
       await db
         .insert(servicePackages)
         .values({
           id: `${portfolio.id}-${plan.key}`,
           serviceId: portfolio.id,
           name: plan.name,
-          price: packagePrice(portfolio.startingPrice, plan.multiplier),
-          description: `${categoryLabel(portfolio.category)} ${plan.scope} • ส่งมอบ ${plan.deliveryDays} วัน`,
-          deliverables: JSON.stringify(deliverables),
+          price: plan.price,
+          description: plan.description,
+          deliverables: JSON.stringify(plan.deliverables),
           revisions: plan.revisions,
           deliveryDays: plan.deliveryDays,
           recommended: plan.recommended,
-          sortOrder: index,
+          sortOrder: plan.sortOrder,
         })
         .onConflictDoUpdate({
           target: servicePackages.id,
           set: {
             serviceId: portfolio.id,
             name: plan.name,
-            price: packagePrice(portfolio.startingPrice, plan.multiplier),
-            description: `${categoryLabel(portfolio.category)} ${plan.scope} • ส่งมอบ ${plan.deliveryDays} วัน`,
-            deliverables: JSON.stringify(deliverables),
+            price: plan.price,
+            description: plan.description,
+            deliverables: JSON.stringify(plan.deliverables),
             revisions: plan.revisions,
             deliveryDays: plan.deliveryDays,
             recommended: plan.recommended,
-            sortOrder: index,
+            sortOrder: plan.sortOrder,
           },
         })
     }
