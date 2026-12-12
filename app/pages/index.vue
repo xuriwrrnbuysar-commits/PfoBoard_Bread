@@ -186,72 +186,71 @@ function resetFilters() {
       </div>
     </section>
 
-    <!-- Category cards -->
-    <section id="categories" class="mx-auto max-w-7xl px-4 pb-6 pt-8 sm:px-6 lg:px-8">
-      <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 class="font-headline text-headline-md text-on-surface">เลือกหมวดหมู่บริการ</h2>
-          <p class="font-body text-body-md text-on-surface-variant">
-            กดหมวดหมู่เพื่อดูผลงานที่ตรงกับความต้องการของคุณ
-          </p>
-        </div>
-        <span class="font-label text-label-md text-on-surface-variant">
-          กำลังดู: <span class="text-primary">{{ activeCategoryLabel }}</span>
-        </span>
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <button
-          v-for="category in categories"
-          :key="category.id"
-          type="button"
-          class="flex min-h-[68px] items-center gap-4 rounded-md border bg-[#FFFBFF] px-5 py-3 text-left transition-colors hover:border-primary"
-          :class="
-            activeCategory === category.id
-              ? 'border-2 border-primary'
-              : 'border-[#CFC5BA]'
-          "
-          :aria-pressed="activeCategory === category.id"
-          @click="selectCategory(category.id)"
-        >
-          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F2E8D5] text-[#8B5E3C]">
-            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">{{ category.icon }}</span>
-          </span>
-          <span class="font-label text-label-md text-[#4A443C]">{{ category.label }}</span>
-        </button>
-      </div>
-    </section>
-
     <!-- Discover feed -->
     <section id="discover" class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 class="font-headline text-headline-md text-on-surface">
-            {{ searchQuery ? `ผลการค้นหา “${searchQuery}”` : 'ผลงานแนะนำยอดนิยม' }}
-          </h2>
-          <p class="font-body text-body-md text-on-surface-variant">
-            <template v-if="visiblePortfolios.length">
-              พบ {{ visiblePortfolios.length }} ผลงานในหมวด {{ activeCategoryLabel }}
-            </template>
-            <template v-else>
-              ลองเปลี่ยนหมวดหมู่หรือคำค้นหาเพื่อดูผลงานอื่น
-            </template>
-          </p>
+      <div class="flex flex-col gap-4 border-b border-outline-variant pb-6">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="font-headline text-headline-md text-on-surface">
+              {{ searchQuery ? `ผลการค้นหา “${searchQuery}”` : 'ค้นพบผลงาน' }}
+            </h2>
+            <p class="font-body text-body-md text-on-surface-variant">
+              เลือกดูสไตล์งานที่ถูกใจเพื่อกดบันทึกหรือจ้างงานทันที
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="feed-sort" class="font-label text-label-md text-on-surface-variant">เรียงตาม:</label>
+            <select
+              id="feed-sort"
+              v-model="sortBy"
+              class="rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            >
+              <option value="popular">ยอดนิยม</option>
+              <option value="newest">มาใหม่ล่าสุด</option>
+              <option value="available">พร้อมรับงานทันที</option>
+            </select>
+          </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <label for="feed-sort" class="font-label text-label-md text-on-surface-variant">เรียงตาม:</label>
-          <select
-            id="feed-sort"
-            v-model="sortBy"
-            class="rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+        <div id="categories" class="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+          <button
+            v-for="category in categories"
+            :key="category.id"
+            type="button"
+            :aria-pressed="activeCategory === category.id"
+            class="group relative flex h-12 items-center overflow-hidden rounded-md border text-left"
+            :class="
+              activeCategory === category.id
+                ? 'border-2 border-primary'
+                : 'border border-outline-variant hover:border-primary'
+            "
+            @click="selectCategory(category.id)"
           >
-            <option value="popular">ยอดนิยม</option>
-            <option value="newest">มาใหม่ล่าสุด</option>
-            <option value="available">พร้อมรับงานทันที</option>
-          </select>
+            <img
+              :src="category.image"
+              :alt="category.label"
+              class="absolute inset-0 h-full w-full object-cover"
+            >
+            <div class="absolute inset-0 bg-linear-to-r from-on-surface/95 via-on-surface/90 to-on-surface/70" />
+            <span class="relative z-10 truncate px-4 font-label text-label-md text-surface-container-lowest">
+              {{ category.label }}
+            </span>
+          </button>
+
+          <NuxtLink
+            to="/search"
+            class="group flex h-12 items-center justify-between overflow-hidden rounded-md border border-dashed border-outline bg-surface-container-low px-4 text-left transition-colors hover:border-primary"
+          >
+            <span class="font-label text-label-md text-primary">ดูเพิ่มเติม</span>
+            <span class="material-symbols-outlined shrink-0 text-title-md text-primary" aria-hidden="true">arrow_forward</span>
+          </NuxtLink>
         </div>
       </div>
+
+      <p v-if="visiblePortfolios.length" class="font-body text-body-md text-on-surface-variant">
+        พบ {{ visiblePortfolios.length }} ผลงานในหมวด {{ activeCategoryLabel }}
+      </p>
 
       <div v-if="visiblePortfolios.length" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <PortfolioCard

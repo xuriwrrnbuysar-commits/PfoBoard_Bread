@@ -15,6 +15,7 @@ export interface MockCategory {
   id: string
   label: string
   icon: string
+  image: string
 }
 
 export interface MockReview {
@@ -61,13 +62,13 @@ export interface MockPortfolio {
 
 /** หมวดหมู่บริการมาตรฐาน ใช้เหมือนกันทุกหน้า */
 export const mockCategories: MockCategory[] = [
-  { id: 'all', label: 'ทั้งหมด', icon: 'apps' },
-  { id: 'branding', label: 'ออกแบบโลโก้และแบรนด์', icon: 'palette' },
-  { id: 'packaging', label: 'บรรจุภัณฑ์และฉลาก', icon: 'inventory_2' },
-  { id: 'uiux', label: 'เว็บไซต์และ UI/UX', icon: 'desktop_windows' },
-  { id: 'illustration', label: 'ภาพประกอบและกราฟิก', icon: 'brush' },
-  { id: 'photo', label: 'ถ่ายภาพและตัดต่อวิดีโอ', icon: 'photo_camera' },
-  { id: 'marketing', label: 'การตลาดและเขียนคอนเทนต์', icon: 'campaign' },
+  { id: 'all', label: 'ทั้งหมด', icon: 'apps', image: '/images/work-brand-coffee.svg' },
+  { id: 'branding', label: 'ออกแบบโลโก้และแบรนด์', icon: 'palette', image: '/images/work-bakery.svg' },
+  { id: 'packaging', label: 'บรรจุภัณฑ์และฉลาก', icon: 'inventory_2', image: '/images/work-tea.svg' },
+  { id: 'uiux', label: 'เว็บไซต์และ UI/UX', icon: 'desktop_windows', image: '/images/work-app.svg' },
+  { id: 'illustration', label: 'ภาพประกอบและกราฟิก', icon: 'brush', image: '/images/work-illustration.svg' },
+  { id: 'photo', label: 'ถ่ายภาพและตัดต่อวิดีโอ', icon: 'photo_camera', image: '/images/work-ceramics.svg' },
+  { id: 'marketing', label: 'การตลาดและเขียนคอนเทนต์', icon: 'campaign', image: '/images/work-bakery.svg' },
 ]
 
 export const categoryLabel = (id: string): string =>
