@@ -187,35 +187,35 @@ function resetFilters() {
     </section>
 
     <!-- Category cards -->
-    <section id="categories" class="mx-auto max-w-7xl px-4 pb-4 pt-8 sm:px-6 lg:px-8">
-      <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+    <section id="categories" class="mx-auto max-w-7xl px-4 pb-6 pt-8 sm:px-6 lg:px-8">
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 class="font-headline text-headline-md text-on-surface">เลือกหมวดหมู่บริการ</h2>
           <p class="font-body text-body-md text-on-surface-variant">
             กดหมวดหมู่เพื่อดูผลงานที่ตรงกับความต้องการของคุณ
           </p>
         </div>
-        <span class="font-label text-label-sm text-on-surface-variant">
-          กำลังดู: {{ activeCategoryLabel }}
+        <span class="font-label text-label-md text-on-surface-variant">
+          กำลังดู: <span class="text-primary">{{ activeCategoryLabel }}</span>
         </span>
       </div>
 
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <button
           v-for="category in categories"
           :key="category.id"
           type="button"
-          class="flex items-center gap-3 rounded-md border bg-[#FFFBFF] p-3 text-left transition-colors hover:border-primary"
+          class="flex min-h-[68px] items-center gap-4 rounded-md border bg-[#FFFBFF] px-5 py-3 text-left transition-colors hover:border-primary"
           :class="
             activeCategory === category.id
-              ? 'border-2 border-primary ring-1 ring-primary/30'
+              ? 'border-2 border-primary'
               : 'border-[#CFC5BA]'
           "
           :aria-pressed="activeCategory === category.id"
           @click="selectCategory(category.id)"
         >
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FAF5EC] text-[#8B5E3C]">
-            <span class="material-symbols-outlined" aria-hidden="true">{{ category.icon }}</span>
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F2E8D5] text-[#8B5E3C]">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">{{ category.icon }}</span>
           </span>
           <span class="font-label text-label-md text-[#4A443C]">{{ category.label }}</span>
         </button>
