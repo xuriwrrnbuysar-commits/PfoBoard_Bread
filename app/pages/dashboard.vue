@@ -69,6 +69,14 @@ async function handleLogout() {
           </span>
           <NuxtLink
             v-if="user.role === 'creator'"
+            to="/dashboard/portfolio"
+            class="inline-flex items-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-label-md text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            จัดการผลงาน
+          </NuxtLink>
+          <NuxtLink
+            v-if="user.role === 'creator'"
             to="/dashboard/portfolio/new"
             class="inline-flex items-center gap-1.5 rounded-[6px] bg-primary px-3 py-1.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary"
           >
