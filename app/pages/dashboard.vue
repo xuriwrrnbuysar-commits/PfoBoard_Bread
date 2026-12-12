@@ -67,6 +67,14 @@ async function handleLogout() {
           <span class="rounded-full bg-accent px-3 py-1 font-label text-label-sm text-on-accent">
             {{ roleLabel }}
           </span>
+          <NuxtLink
+            v-if="user.role === 'creator'"
+            to="/dashboard/portfolio/new"
+            class="inline-flex items-center gap-1.5 rounded-[6px] bg-primary px-3 py-1.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            เพิ่มผลงานและบริการ
+          </NuxtLink>
           <button
             type="button"
             :disabled="loggingOut"
