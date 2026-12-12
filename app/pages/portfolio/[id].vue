@@ -54,15 +54,9 @@ const statusLabel = computed(() =>
   portfolio.value.status === 'available' ? 'พร้อมรับงานสไตล์นี้' : 'คิวงานเต็ม',
 )
 
-async function hireThisStyle() {
+async function viewServicePackages() {
   notice.value = ''
-
-  if (!user.value) {
-    await navigateTo({ path: '/login', query: { redirect: route.fullPath } })
-    return
-  }
-
-  notice.value = 'ระบบส่งบรีฟจะเปิดใช้งานเร็ว ๆ นี้'
+  await navigateTo(`/services/${portfolio.value.id}`)
 }
 
 async function saveToCollection() {
@@ -214,9 +208,9 @@ async function viewCreatorWorks() {
             <button
               type="button"
               class="inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-primary px-5 py-2.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary"
-              @click="hireThisStyle"
+              @click="viewServicePackages"
             >
-              จ้างงานสไตล์นี้
+              ดูแพ็กเกจบริการ
             </button>
             <button
               type="button"

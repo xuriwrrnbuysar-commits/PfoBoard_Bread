@@ -105,3 +105,77 @@ export type CreatorProfileRow = typeof creatorProfiles.$inferSelect
 export type NewCreatorProfileRow = typeof creatorProfiles.$inferInsert
 export type PortfolioRow = typeof portfolios.$inferSelect
 export type NewPortfolioRow = typeof portfolios.$inferInsert
+
+export const services = sqliteTable(
+  'services',
+  {
+    id: text('id').primaryKey(),
+    creatorId: text('creator_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    portfolioId: text('portfolio_id').references(() => portfolios.id, { onDelete: 'set null' }),
+    title: text('title').notNull(),
+    category: text('category').notNull(),
+    description: text('description').notNull(),
+    coverImage: text('cover_image').notNull(),
+    images: text('images').notNull().default('[]'),
+    rating: real('rating').notNull().default(0),
+    reviewCount: integer('review_count').notNull().default(0),
+    status: text('status', { enum: ['available', 'full'] })
+      .notNull()
+      .default('available'),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    index('services_creator_id_idx').on(table.creatorId),
+    index('services_portfolio_id_idx').on(table.portfolioId),
+    index('services_category_idx').on(table.category),
+  ],
+)
+
+export const servicePackages = sqliteTable(
+  'service_packages',
+  {
+    id: text('id').primaryKey(),
+    serviceId: text('service_id')
+      .notNull()
+      .references(() => services.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    price: integer('price').notNull().default(0),
+    description: text('description').notNull(),
+    deliverables: text('deliverables').notNull().default('[]'),
+    revisions: integer('revisions').notNull().default(1),
+    deliveryDays: integer('delivery_days').notNull().default(7),
+    recommended: integer('recommended', { mode: 'boolean' }).notNull().default(false),
+    sortOrder: integer('sort_order').notNull().default(0),
+  },
+  (table) => [index('service_packages_service_id_idx').on(table.serviceId)],
+)
+
+export const serviceReviews = sqliteTable(
+  'service_reviews',
+  {
+    id: text('id').primaryKey(),
+    serviceId: text('service_id')
+      .notNull()
+      .references(() => services.id, { onDelete: 'cascade' }),
+    author: text('author').notNull(),
+    project: text('project').notNull(),
+    rating: real('rating').notNull().default(5),
+    text: text('text').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('service_reviews_service_id_idx').on(table.serviceId)],
+)
+
+export type ServiceRow = typeof services.$inferSelect
+export type NewServiceRow = typeof services.$inferInsert
+export type ServicePackageRow = typeof servicePackages.$inferSelect
+export type NewServicePackageRow = typeof servicePackages.$inferInsert
+export type ServiceReviewRow = typeof serviceReviews.$inferSelect
+export type NewServiceReviewRow = typeof serviceReviews.$inferInsert

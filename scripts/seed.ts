@@ -3,11 +3,13 @@ import {
   seedCreatorProfiles,
   seedDemoUsers,
   seedPortfolios,
+  seedServices,
 } from '../server/database/seed'
 
 const created = await seedDemoUsers()
 const profilesCreated = await seedCreatorProfiles()
 const portfoliosCreated = await seedPortfolios()
+const servicesCreated = await seedServices()
 
 if (created.length > 0) {
   console.log(`✓ สร้างบัญชีตัวอย่าง ${created.length} บัญชี:`)
@@ -28,4 +30,9 @@ console.log(
   portfoliosCreated > 0
     ? `✓ เตรียมผลงานตัวอย่าง ${portfoliosCreated} รายการ`
     : '• ไม่พบผลงานตัวอย่าง',
+)
+console.log(
+  servicesCreated > 0
+    ? `✓ เตรียมบริการและแพ็กเกจ ${servicesCreated} รายการ`
+    : '• ไม่พบบริการตัวอย่าง',
 )

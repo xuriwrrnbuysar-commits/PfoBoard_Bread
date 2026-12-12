@@ -71,6 +71,50 @@ CREATE INDEX IF NOT EXISTS portfolios_creator_id_idx ON portfolios (creator_id);
 CREATE INDEX IF NOT EXISTS portfolios_category_idx ON portfolios (category);
 CREATE INDEX IF NOT EXISTS portfolios_status_idx ON portfolios (status);
 CREATE INDEX IF NOT EXISTS portfolios_published_at_idx ON portfolios (published_at);
+
+CREATE TABLE IF NOT EXISTS services (
+  id TEXT PRIMARY KEY NOT NULL,
+  creator_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  portfolio_id TEXT REFERENCES portfolios(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  description TEXT NOT NULL,
+  cover_image TEXT NOT NULL,
+  images TEXT NOT NULL DEFAULT '[]',
+  rating REAL NOT NULL DEFAULT 0,
+  review_count INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'available',
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS services_creator_id_idx ON services (creator_id);
+CREATE INDEX IF NOT EXISTS services_portfolio_id_idx ON services (portfolio_id);
+CREATE INDEX IF NOT EXISTS services_category_idx ON services (category);
+
+CREATE TABLE IF NOT EXISTS service_packages (
+  id TEXT PRIMARY KEY NOT NULL,
+  service_id TEXT NOT NULL REFERENCES services(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  price INTEGER NOT NULL DEFAULT 0,
+  description TEXT NOT NULL,
+  deliverables TEXT NOT NULL DEFAULT '[]',
+  revisions INTEGER NOT NULL DEFAULT 1,
+  delivery_days INTEGER NOT NULL DEFAULT 7,
+  recommended INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS service_packages_service_id_idx ON service_packages (service_id);
+
+CREATE TABLE IF NOT EXISTS service_reviews (
+  id TEXT PRIMARY KEY NOT NULL,
+  service_id TEXT NOT NULL REFERENCES services(id) ON DELETE CASCADE,
+  author TEXT NOT NULL,
+  project TEXT NOT NULL,
+  rating REAL NOT NULL DEFAULT 5,
+  text TEXT NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS service_reviews_service_id_idx ON service_reviews (service_id);
 `
 
 export { getDatabasePath }
