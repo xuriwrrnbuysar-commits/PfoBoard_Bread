@@ -3,6 +3,8 @@ import { count, eq } from 'drizzle-orm'
 import { mockCreators, mockPortfolios } from '#shared/mock'
 import { db } from './client'
 import {
+  collectionItems,
+  collections,
   creatorProfiles,
   jobRequests,
   notifications,
@@ -512,6 +514,72 @@ export async function seedNotificationsAndTransactions(): Promise<number> {
   return notificationRows.length + transactionRows.length
 }
 
+/** สร้างคอลเลกชันผลงานตัวอย่าง */
+export async function seedCollections(): Promise<number> {
+  const userId = await findUserIdByUsername('demo_client')
+  if (!userId) return 0
+
+  const portfolioRows = await db
+    .select({ id: portfolios.id })
+    .from(portfolios)
+    .limit(12)
+
+  if (!portfolioRows.length) return 0
+
+  const now = Date.now()
+  const boards = [
+    {
+      id: 'demo-collection-1',
+      name: 'ไอเดียโลโก้และแบรนด์',
+      description: 'ผลงานแบรนด์ที่ชอบไว้ใช้อ้างอิง',
+      itemIds: portfolioRows.slice(0, 6).map((row) => row.id),
+      updatedAt: new Date(now - 1 * 24 * 60 * 60 * 1000),
+    },
+    {
+      id: 'demo-collection-2',
+      name: 'ภาพประกอบโทนอุ่น',
+      description: 'ภาพประกอบและกราฟิกโทนอุ่น',
+      itemIds: portfolioRows.slice(6, 9).map((row) => row.id),
+      updatedAt: new Date(now - 3 * 24 * 60 * 60 * 1000),
+    },
+    {
+      id: 'demo-collection-3',
+      name: 'บรรจุภัณฑ์สินค้า',
+      description: 'แพ็กเกจจิงและฉลากที่น่าสนใจ',
+      itemIds: portfolioRows.slice(9, 12).map((row) => row.id),
+      updatedAt: new Date(now - 7 * 24 * 60 * 60 * 1000),
+    },
+  ]
+
+  let processed = 0
+
+  for (const board of boards) {
+    if (!board.itemIds.length) continue
+
+    await db
+      .insert(collections)
+      .values({
+        id: board.id,
+        userId,
+        name: board.name,
+        description: board.description,
+        updatedAt: board.updatedAt,
+      })
+      .onConflictDoNothing()
+
+    for (const portfolioId of board.itemIds) {
+      await db
+        .insert(collectionItems)
+        .values({ id: randomUUID(), collectionId: board.id, portfolioId })
+        .onConflictDoNothing()
+    }
+
+    processed += 1
+  }
+
+  return processed
+}
+
 let ensurePromise: Promise<void> | null = null
 
 /**
@@ -527,6 +595,7 @@ export function ensureDemoData(): Promise<void> {
     const [jobCount] = await db.select({ value: count() }).from(jobRequests)
     const [notificationCount] = await db.select({ value: count() }).from(notifications)
     const [transactionCount] = await db.select({ value: count() }).from(transactions)
+    const [collectionCount] = await db.select({ value: count() }).from(collections)
 
     if (Number(userCount?.value ?? 0) === 0) {
       await seedDemoUsers()
@@ -547,6 +616,10 @@ export function ensureDemoData(): Promise<void> {
 
     if (Number(notificationCount?.value ?? 0) === 0 || Number(transactionCount?.value ?? 0) === 0) {
       await seedNotificationsAndTransactions()
+    }
+
+    if (Number(collectionCount?.value ?? 0) === 0) {
+      await seedCollections()
     }
   })().catch((error: unknown) => {
     ensurePromise = null

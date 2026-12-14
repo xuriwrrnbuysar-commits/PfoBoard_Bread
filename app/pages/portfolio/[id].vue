@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PortfolioDetail, PortfolioDetailResponse } from '#shared/types/portfolio'
+import type { CollectionBoard, CollectionsResponse } from '#shared/types/collection'
 import { mockPortfolioDetail } from '~/data/mock'
 
 const route = useRoute()
@@ -59,6 +60,25 @@ async function viewServicePackages() {
   await navigateTo(`/services/${portfolio.value.id}`)
 }
 
+const saveOpen = ref(false)
+const saveLoading = ref(false)
+const savingBoardId = ref('')
+const saveError = ref('')
+const boards = ref<CollectionBoard[]>([])
+
+async function loadCollections() {
+  saveLoading.value = true
+  saveError.value = ''
+  try {
+    const result = await $fetch<CollectionsResponse>('/api/me/collections')
+    boards.value = result.collections
+  } catch (error) {
+    saveError.value = getApiErrorMessage(error, 'โหลดคอลเลกชันไม่สำเร็จ')
+  } finally {
+    saveLoading.value = false
+  }
+}
+
 async function saveToCollection() {
   notice.value = ''
 
@@ -67,7 +87,67 @@ async function saveToCollection() {
     return
   }
 
-  notice.value = 'ระบบคอลเลกชันจะเปิดให้ใช้ในเฟสถัดไป'
+  saveOpen.value = !saveOpen.value
+  if (saveOpen.value && !boards.value.length) {
+    await loadCollections()
+  }
+}
+
+function isSaved(board: CollectionBoard): boolean {
+  return board.items.some((item) => item.id === portfolio.value.id)
+}
+
+async function toggleBoard(board: CollectionBoard) {
+  savingBoardId.value = board.id
+  saveError.value = ''
+  const saved = isSaved(board)
+
+  try {
+    await $fetch(`/api/me/collections/${board.id}/items`, {
+      method: saved ? 'DELETE' : 'POST',
+      body: { portfolioId: portfolio.value.id },
+    })
+
+    if (saved) {
+      board.items = board.items.filter((item) => item.id !== portfolio.value.id)
+    } else {
+      board.items = [
+        {
+          id: portfolio.value.id,
+          title: portfolio.value.title,
+          coverImage: portfolio.value.coverImage,
+          category: portfolio.value.category,
+          creatorName: portfolio.value.creator.name,
+          likes: portfolio.value.likes,
+        },
+        ...board.items,
+      ]
+    }
+    board.count = board.items.length
+    notice.value = saved ? 'นำออกจากคอลเลกชันแล้ว' : `บันทึกใน “${board.name}” แล้ว`
+  } catch (error) {
+    saveError.value = getApiErrorMessage(error, 'อัปเดตคอลเลกชันไม่สำเร็จ')
+  } finally {
+    savingBoardId.value = ''
+  }
+}
+
+async function createSavedBoard() {
+  savingBoardId.value = 'new'
+  saveError.value = ''
+  try {
+    const created = await $fetch<{ id: string; name: string }>('/api/me/collections', {
+      method: 'POST',
+      body: { name: 'ผลงานที่บันทึกไว้' },
+    })
+    await loadCollections()
+    const board = boards.value.find((item) => item.id === created.id)
+    if (board) await toggleBoard(board)
+  } catch (error) {
+    saveError.value = getApiErrorMessage(error, 'สร้างคอลเลกชันไม่สำเร็จ')
+  } finally {
+    savingBoardId.value = ''
+  }
 }
 
 function reportProblem() {
@@ -220,6 +300,60 @@ async function viewCreatorWorks() {
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">bookmark</span>
               <span>บันทึกในคอลเลกชัน</span>
             </button>
+
+            <div
+              v-if="saveOpen"
+              class="flex flex-col gap-3 rounded border border-outline-variant bg-surface-container-lowest p-4"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-on-surface">เลือกคอลเลกชัน</span>
+                <NuxtLink
+                  to="/dashboard/collections"
+                  class="font-label text-label-sm text-primary hover:underline"
+                >
+                  จัดการคอลเลกชัน
+                </NuxtLink>
+              </div>
+
+              <p v-if="saveLoading" class="font-body text-body-md text-on-surface-variant">
+                กำลังโหลด…
+              </p>
+
+              <div v-else-if="boards.length" class="flex flex-col gap-1.5">
+                <label
+                  v-for="board in boards"
+                  :key="board.id"
+                  class="flex cursor-pointer items-center justify-between gap-3 rounded border border-outline-variant/60 px-3 py-2 transition-colors hover:border-primary"
+                >
+                  <span class="flex flex-col">
+                    <span class="font-label text-label-md text-on-surface">{{ board.name }}</span>
+                    <span class="font-body text-label-sm text-on-surface-variant">
+                      {{ board.count }} ผลงาน
+                    </span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    :checked="isSaved(board)"
+                    :disabled="savingBoardId === board.id"
+                    class="h-5 w-5 rounded border-outline text-primary focus:ring-primary"
+                    @change="toggleBoard(board)"
+                  >
+                </label>
+              </div>
+
+              <button
+                v-else
+                type="button"
+                :disabled="savingBoardId === 'new'"
+                class="inline-flex items-center justify-center gap-2 rounded border border-primary bg-surface-container-low px-4 py-2 font-label text-label-md text-primary transition-colors hover:bg-primary-container disabled:opacity-60"
+                @click="createSavedBoard"
+              >
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                สร้างคอลเลกชัน “ผลงานที่บันทึกไว้”
+              </button>
+
+              <p v-if="saveError" class="font-body text-label-md text-error">{{ saveError }}</p>
+            </div>
           </section>
 
           <section class="flex flex-col gap-4 rounded-sm border border-outline-variant bg-surface-container-low p-6 shadow-sm">
