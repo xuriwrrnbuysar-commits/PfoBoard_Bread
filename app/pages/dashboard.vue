@@ -290,34 +290,19 @@ async function respond(item: JobRequest, action: 'accept' | 'decline') {
             </div>
             <div v-else class="flex shrink-0 items-center gap-3">
               <NuxtLink
-                v-if="item.status === 'completed'"
-                to="/dashboard/portfolio"
+                :to="`/dashboard/orders/${item.id}`"
                 class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
               >
-                ดูรายละเอียด
-              </NuxtLink>
-              <NuxtLink
-                v-else-if="item.status === 'in_progress'"
-                to="/dashboard/portfolio"
-                class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
-              >
-                เข้าสู่พื้นที่ทำงาน
-              </NuxtLink>
-              <NuxtLink
-                v-else
-                to="/dashboard/portfolio"
-                class="inline-flex items-center justify-center rounded border border-outline-variant bg-surface-container-low px-5 py-2.5 font-label text-label-md text-on-surface-variant hover:border-primary hover:text-primary"
-              >
-                ดูผลงานของฉัน
+                {{ item.status === 'in_progress' ? 'เข้าสู่พื้นที่ทำงาน' : 'ดูรายละเอียด' }}
               </NuxtLink>
             </div>
           </div>
           <div v-else class="flex shrink-0 items-center gap-3">
             <NuxtLink
-              :to="item.serviceId ? `/services/${item.serviceId}` : '/search'"
+              :to="`/dashboard/orders/${item.id}`"
               class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
             >
-              ดูบริการที่จ้าง
+              ดูคำสั่งจ้าง
             </NuxtLink>
           </div>
         </div>
