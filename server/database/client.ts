@@ -190,6 +190,21 @@ CREATE TABLE IF NOT EXISTS collection_items (
 CREATE INDEX IF NOT EXISTS collection_items_collection_id_idx ON collection_items (collection_id);
 CREATE INDEX IF NOT EXISTS collection_items_portfolio_id_idx ON collection_items (portfolio_id);
 CREATE UNIQUE INDEX IF NOT EXISTS collection_items_unique_idx ON collection_items (collection_id, portfolio_id);
+
+CREATE TABLE IF NOT EXISTS order_reviews (
+  id TEXT PRIMARY KEY NOT NULL,
+  order_id TEXT NOT NULL UNIQUE REFERENCES job_requests(id) ON DELETE CASCADE,
+  creator_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  client_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rating REAL NOT NULL DEFAULT 5,
+  quality INTEGER NOT NULL DEFAULT 5,
+  communication INTEGER NOT NULL DEFAULT 5,
+  punctuality INTEGER NOT NULL DEFAULT 5,
+  tags TEXT NOT NULL DEFAULT '[]',
+  comment TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS order_reviews_creator_id_idx ON order_reviews (creator_id);
 `
 
 export { getDatabasePath }

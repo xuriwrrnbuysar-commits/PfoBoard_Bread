@@ -360,6 +360,7 @@ export async function seedJobRequests(): Promise<number> {
     {
       id: 'demo-job-3',
       code: 'PFB-2026-0142',
+      clientId: demoClientId,
       clientName: 'คุณณิชา',
       clientProject: 'ชาสมุนไพร Roots',
       title: 'บรรจุภัณฑ์ชาสมุนไพร',
@@ -372,6 +373,7 @@ export async function seedJobRequests(): Promise<number> {
     {
       id: 'demo-job-4',
       code: 'PFB-2026-0130',
+      clientId: demoClientId,
       clientName: 'คุณภีม',
       clientProject: 'ร้านเบเกอรี่โฮมเมด',
       title: 'โลโก้ร้านเบเกอรี่',

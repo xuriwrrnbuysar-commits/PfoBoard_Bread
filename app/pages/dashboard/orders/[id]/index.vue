@@ -341,6 +341,24 @@ useHead(() => ({ title: `คำสั่งจ้าง ${order.value.code} — 
               </button>
             </template>
 
+            <template v-if="order.viewerRole === 'client' && order.status === 'completed'">
+              <NuxtLink
+                v-if="!order.reviewed"
+                :to="`/dashboard/orders/${order.id}/review`"
+                class="inline-flex w-full items-center justify-center gap-2 rounded bg-primary px-5 py-2.5 font-label text-label-md text-on-primary shadow-sm transition-colors hover:bg-secondary"
+              >
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">star</span>
+                <span>ให้คะแนนและเขียนรีวิว</span>
+              </NuxtLink>
+              <span
+                v-else
+                class="inline-flex w-full items-center justify-center gap-2 rounded bg-success-container px-5 py-2.5 font-label text-label-md text-on-success-container"
+              >
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified</span>
+                <span>คุณให้คะแนนงานนี้แล้ว</span>
+              </span>
+            </template>
+
             <NuxtLink
               :to="`/creators/${order.creator.username}`"
               class="inline-flex w-full items-center justify-center gap-2 rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
