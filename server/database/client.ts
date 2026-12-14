@@ -120,9 +120,14 @@ CREATE TABLE IF NOT EXISTS job_requests (
   id TEXT PRIMARY KEY NOT NULL,
   code TEXT NOT NULL,
   creator_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  client_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  service_id TEXT REFERENCES services(id) ON DELETE SET NULL,
+  package_id TEXT REFERENCES service_packages(id) ON DELETE SET NULL,
   client_name TEXT NOT NULL,
   client_project TEXT NOT NULL,
   title TEXT NOT NULL,
+  brief TEXT NOT NULL DEFAULT '',
+  usage_note TEXT NOT NULL DEFAULT '',
   budget INTEGER NOT NULL DEFAULT 0,
   duration_days INTEGER NOT NULL DEFAULT 7,
   status TEXT NOT NULL DEFAULT 'new',
@@ -136,6 +141,18 @@ CREATE INDEX IF NOT EXISTS job_requests_status_idx ON job_requests (status);
 
 export { getDatabasePath }
 
+/** เพิ่มคอลัมน์ใหม่ให้ฐานข้อมูลเดิมโดยไม่ทำให้ข้อมูลหาย */
+function ensureColumn(
+  sqlite: InstanceType<typeof Database>,
+  table: string,
+  column: string,
+  definition: string,
+) {
+  const columns = sqlite.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+  if (columns.some((item) => item.name === column)) return
+  sqlite.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
+}
+
 function createInstance() {
   const file = getDatabasePath()
   mkdirSync(dirname(file), { recursive: true })
@@ -148,6 +165,14 @@ function createInstance() {
   // สร้างตาราง/ดัชนีที่ยังไม่มีทุกครั้งที่เชื่อมต่อ
   // (จำเป็นบน Vercel เพราะไฟล์ใน /tmp อาจถูกล้างเมื่อ instance เริ่มใหม่)
   sqlite.exec(SCHEMA_SQL)
+  ensureColumn(sqlite, 'job_requests', 'client_id', 'TEXT REFERENCES users(id) ON DELETE SET NULL')
+  ensureColumn(sqlite, 'job_requests', 'service_id', 'TEXT REFERENCES services(id) ON DELETE SET NULL')
+  ensureColumn(sqlite, 'job_requests', 'package_id', 'TEXT REFERENCES service_packages(id) ON DELETE SET NULL')
+  ensureColumn(sqlite, 'job_requests', 'brief', "TEXT NOT NULL DEFAULT ''")
+  ensureColumn(sqlite, 'job_requests', 'usage_note', "TEXT NOT NULL DEFAULT ''")
+  sqlite.exec(
+    'CREATE INDEX IF NOT EXISTS job_requests_client_id_idx ON job_requests (client_id);',
+  )
 
   if (isVercel()) {
     console.info(`[pfoboard] Vercel: ใช้ SQLite ชั่วคราวที่ ${file} (ข้อมูลจะหายเมื่อ instance รีเซ็ต)`)

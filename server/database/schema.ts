@@ -188,9 +188,14 @@ export const jobRequests = sqliteTable(
     creatorId: text('creator_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    clientId: text('client_id').references(() => users.id, { onDelete: 'set null' }),
+    serviceId: text('service_id').references(() => services.id, { onDelete: 'set null' }),
+    packageId: text('package_id').references(() => servicePackages.id, { onDelete: 'set null' }),
     clientName: text('client_name').notNull(),
     clientProject: text('client_project').notNull(),
     title: text('title').notNull(),
+    brief: text('brief').notNull().default(''),
+    usageNote: text('usage_note').notNull().default(''),
     budget: integer('budget').notNull().default(0),
     durationDays: integer('duration_days').notNull().default(7),
     status: text('status', {
