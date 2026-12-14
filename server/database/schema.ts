@@ -179,3 +179,36 @@ export type ServicePackageRow = typeof servicePackages.$inferSelect
 export type NewServicePackageRow = typeof servicePackages.$inferInsert
 export type ServiceReviewRow = typeof serviceReviews.$inferSelect
 export type NewServiceReviewRow = typeof serviceReviews.$inferInsert
+
+export const jobRequests = sqliteTable(
+  'job_requests',
+  {
+    id: text('id').primaryKey(),
+    code: text('code').notNull(),
+    creatorId: text('creator_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    clientName: text('client_name').notNull(),
+    clientProject: text('client_project').notNull(),
+    title: text('title').notNull(),
+    budget: integer('budget').notNull().default(0),
+    durationDays: integer('duration_days').notNull().default(7),
+    status: text('status', {
+      enum: ['new', 'accepted', 'declined', 'in_progress', 'completed'],
+    })
+      .notNull()
+      .default('new'),
+    stage: integer('stage').notNull().default(0),
+    totalStages: integer('total_stages').notNull().default(3),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    index('job_requests_creator_id_idx').on(table.creatorId),
+    index('job_requests_status_idx').on(table.status),
+  ],
+)
+
+export type JobRequestRow = typeof jobRequests.$inferSelect
+export type NewJobRequestRow = typeof jobRequests.$inferInsert

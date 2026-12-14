@@ -4,6 +4,7 @@ import { mockCreators, mockPortfolios } from '#shared/mock'
 import { db } from './client'
 import {
   creatorProfiles,
+  jobRequests,
   portfolios,
   servicePackages,
   serviceReviews,
@@ -318,6 +319,75 @@ export async function seedServices(): Promise<number> {
   return processed
 }
 
+/** สร้างคำขอจ้างงานตัวอย่างให้บัญชีครีเอเตอร์ทดลอง */
+export async function seedJobRequests(): Promise<number> {
+  const creatorId = await findUserIdByUsername('demo_creator')
+  if (!creatorId) return 0
+
+  const rows = [
+    {
+      id: 'demo-job-1',
+      code: 'PFB-2026-0186',
+      clientName: 'คุณกานต์',
+      clientProject: 'ร้านกาแฟ Kinship',
+      title: 'ออกแบบอัตลักษณ์ร้านกาแฟ',
+      budget: 8500,
+      durationDays: 10,
+      status: 'new' as const,
+      stage: 0,
+      totalStages: 3,
+    },
+    {
+      id: 'demo-job-2',
+      code: 'PFB-2026-0187',
+      clientName: 'คุณพิมพ์',
+      clientProject: 'ร้านขนมอบอุ่น',
+      title: 'ออกแบบฉลากขนมอบ',
+      budget: 4200,
+      durationDays: 7,
+      status: 'new' as const,
+      stage: 0,
+      totalStages: 3,
+    },
+    {
+      id: 'demo-job-3',
+      code: 'PFB-2026-0142',
+      clientName: 'คุณณิชา',
+      clientProject: 'ชาสมุนไพร Roots',
+      title: 'บรรจุภัณฑ์ชาสมุนไพร',
+      budget: 12000,
+      durationDays: 14,
+      status: 'in_progress' as const,
+      stage: 2,
+      totalStages: 3,
+    },
+    {
+      id: 'demo-job-4',
+      code: 'PFB-2026-0130',
+      clientName: 'คุณภีม',
+      clientProject: 'ร้านเบเกอรี่โฮมเมด',
+      title: 'โลโก้ร้านเบเกอรี่',
+      budget: 3500,
+      durationDays: 5,
+      status: 'completed' as const,
+      stage: 3,
+      totalStages: 3,
+    },
+  ]
+
+  for (const row of rows) {
+    await db
+      .insert(jobRequests)
+      .values({ ...row, creatorId })
+      .onConflictDoUpdate({
+        target: jobRequests.id,
+        set: { ...row, creatorId },
+      })
+  }
+
+  return rows.length
+}
+
 let ensurePromise: Promise<void> | null = null
 
 /**
@@ -330,6 +400,7 @@ export function ensureDemoData(): Promise<void> {
     const [userCount] = await db.select({ value: count() }).from(users)
     const [portfolioCount] = await db.select({ value: count() }).from(portfolios)
     const [serviceCount] = await db.select({ value: count() }).from(services)
+    const [jobCount] = await db.select({ value: count() }).from(jobRequests)
 
     if (Number(userCount?.value ?? 0) === 0) {
       await seedDemoUsers()
@@ -342,6 +413,10 @@ export function ensureDemoData(): Promise<void> {
 
     if (Number(serviceCount?.value ?? 0) === 0) {
       await seedServices()
+    }
+
+    if (Number(jobCount?.value ?? 0) === 0) {
+      await seedJobRequests()
     }
   })().catch((error: unknown) => {
     ensurePromise = null

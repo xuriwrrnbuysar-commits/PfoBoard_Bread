@@ -115,6 +115,23 @@ CREATE TABLE IF NOT EXISTS service_reviews (
   created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
 );
 CREATE INDEX IF NOT EXISTS service_reviews_service_id_idx ON service_reviews (service_id);
+
+CREATE TABLE IF NOT EXISTS job_requests (
+  id TEXT PRIMARY KEY NOT NULL,
+  code TEXT NOT NULL,
+  creator_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  client_name TEXT NOT NULL,
+  client_project TEXT NOT NULL,
+  title TEXT NOT NULL,
+  budget INTEGER NOT NULL DEFAULT 0,
+  duration_days INTEGER NOT NULL DEFAULT 7,
+  status TEXT NOT NULL DEFAULT 'new',
+  stage INTEGER NOT NULL DEFAULT 0,
+  total_stages INTEGER NOT NULL DEFAULT 3,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS job_requests_creator_id_idx ON job_requests (creator_id);
+CREATE INDEX IF NOT EXISTS job_requests_status_idx ON job_requests (status);
 `
 
 export { getDatabasePath }
