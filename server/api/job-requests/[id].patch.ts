@@ -1,8 +1,9 @@
 import { and, eq } from 'drizzle-orm'
+import { randomUUID } from 'node:crypto'
 import { createError, getRouterParam, readBody } from 'h3'
 import { z } from 'zod'
 import { db } from '../../database/client'
-import { jobRequests } from '../../database/schema'
+import { jobRequests, notifications } from '../../database/schema'
 import { requireUser } from '../../utils/session'
 
 const bodySchema = z.object({
@@ -26,7 +27,13 @@ export default defineEventHandler(async (event) => {
   }
 
   const [existing] = await db
-    .select({ id: jobRequests.id, status: jobRequests.status })
+    .select({
+      id: jobRequests.id,
+      code: jobRequests.code,
+      status: jobRequests.status,
+      clientId: jobRequests.clientId,
+      clientProject: jobRequests.clientProject,
+    })
     .from(jobRequests)
     .where(and(eq(jobRequests.id, id), eq(jobRequests.creatorId, user.id)))
     .limit(1)
@@ -51,6 +58,18 @@ export default defineEventHandler(async (event) => {
       stage: parsed.data.action === 'accept' ? 1 : 0,
     })
     .where(eq(jobRequests.id, id))
+
+  if (existing.clientId) {
+    await db.insert(notifications).values({
+      id: randomUUID(),
+      userId: existing.clientId,
+      type: 'progress',
+      title:
+        parsed.data.action === 'accept' ? 'ครีเอเตอร์ตอบรับงานแล้ว' : 'ครีเอเตอร์ปฏิเสธคำขอ',
+      body: `${existing.clientProject} • ${existing.code}`,
+      link: `/dashboard/orders/${id}`,
+    })
+  }
 
   return { id, status: nextStatus }
 })

@@ -4,7 +4,7 @@ import { createError } from 'h3'
 import { z } from 'zod'
 import { db } from '../../database/client'
 import { ensureDemoData } from '../../database/seed'
-import { jobRequests, servicePackages, services } from '../../database/schema'
+import { jobRequests, servicePackages, services, notifications } from '../../database/schema'
 import { requireUser } from '../../utils/session'
 import { readBodyOrThrow } from '../../utils/validation'
 
@@ -93,6 +93,15 @@ export default defineEventHandler(async (event) => {
     status: 'new',
     stage: 0,
     totalStages: 3,
+  })
+
+  await db.insert(notifications).values({
+    id: randomUUID(),
+    userId: service.creatorId,
+    type: 'request',
+    title: 'มีคำขอจ้างงานใหม่',
+    body: `${user.displayName} • ${body.projectName} • ${service.title}`,
+    link: `/dashboard/orders/${id}`,
   })
 
   return { id, code }

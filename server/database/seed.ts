@@ -5,10 +5,12 @@ import { db } from './client'
 import {
   creatorProfiles,
   jobRequests,
+  notifications,
   portfolios,
   servicePackages,
   serviceReviews,
   services,
+  transactions,
   users,
   type NewPortfolioRow,
 } from './schema'
@@ -392,6 +394,124 @@ export async function seedJobRequests(): Promise<number> {
   return rows.length
 }
 
+/** สร้างการแจ้งเตือนและประวัติการชำระเงินตัวอย่าง */
+export async function seedNotificationsAndTransactions(): Promise<number> {
+  const creatorId = await findUserIdByUsername('demo_creator')
+  const clientId = await findUserIdByUsername('demo_client')
+  if (!creatorId || !clientId) return 0
+
+  const now = Date.now()
+  const notificationRows = [
+    {
+      id: 'demo-notify-1',
+      userId: creatorId,
+      type: 'request',
+      title: 'มีคำขอจ้างงานใหม่',
+      body: 'คุณกานต์ • ร้านกาแฟ Kinship • ออกแบบอัตลักษณ์ร้านกาแฟ',
+      link: '/dashboard/orders/demo-job-1',
+      isRead: false,
+      createdAt: new Date(now - 5 * 60 * 1000),
+    },
+    {
+      id: 'demo-notify-2',
+      userId: creatorId,
+      type: 'request',
+      title: 'มีคำขอจ้างงานใหม่',
+      body: 'คุณพิมพ์ • ร้านขนมอบอุ่น • ออกแบบฉลากขนมอบ',
+      link: '/dashboard/orders/demo-job-2',
+      isRead: false,
+      createdAt: new Date(now - 60 * 60 * 1000),
+    },
+    {
+      id: 'demo-notify-3',
+      userId: creatorId,
+      type: 'progress',
+      title: 'งานกำลังดำเนินการ',
+      body: 'ชาสมุนไพร Roots • งวดที่ 2 กำลังดำเนินการ',
+      link: '/dashboard/orders/demo-job-3',
+      isRead: true,
+      createdAt: new Date(now - 24 * 60 * 60 * 1000),
+    },
+    {
+      id: 'demo-notify-4',
+      userId: clientId,
+      type: 'progress',
+      title: 'ส่งคำขอจ้างงานสำเร็จ',
+      body: 'ร้านกาแฟ Kinship • รอครีเอเตอร์ตอบรับ',
+      link: '/dashboard/orders/demo-job-1',
+      isRead: false,
+      createdAt: new Date(now - 30 * 60 * 1000),
+    },
+    {
+      id: 'demo-notify-5',
+      userId: clientId,
+      type: 'progress',
+      title: 'คำขอจ้างงานถูกสร้างแล้ว',
+      body: 'ร้านขนมอบอุ่น • รอครีเอเตอร์ตอบรับ',
+      link: '/dashboard/orders/demo-job-2',
+      isRead: true,
+      createdAt: new Date(now - 2 * 24 * 60 * 60 * 1000),
+    },
+  ]
+
+  for (const row of notificationRows) {
+    await db.insert(notifications).values(row).onConflictDoNothing()
+  }
+
+  const transactionRows = [
+    {
+      id: 'demo-txn-1',
+      code: 'TXN-2026-0891',
+      userId: creatorId,
+      orderId: 'demo-job-4',
+      orderCode: 'PFB-2026-0130',
+      label: 'รับเงินค่าจ้าง • โลโก้ร้านเบเกอรี่',
+      amount: 3500,
+      status: 'success' as const,
+      createdAt: new Date(now - 7 * 24 * 60 * 60 * 1000),
+    },
+    {
+      id: 'demo-txn-2',
+      code: 'TXN-2026-0864',
+      userId: creatorId,
+      orderId: 'demo-job-3',
+      orderCode: 'PFB-2026-0142',
+      label: 'รับมัดจำงวดที่ 1 • บรรจุภัณฑ์ชาสมุนไพร',
+      amount: 6000,
+      status: 'success' as const,
+      createdAt: new Date(now - 3 * 24 * 60 * 60 * 1000),
+    },
+    {
+      id: 'demo-txn-3',
+      code: 'TXN-2026-0902',
+      userId: clientId,
+      orderId: 'demo-job-1',
+      orderCode: 'PFB-2026-0186',
+      label: 'มัดจำคำสั่งจ้าง • ออกแบบอัตลักษณ์ร้านกาแฟ',
+      amount: 4250,
+      status: 'pending' as const,
+      createdAt: new Date(now - 20 * 60 * 1000),
+    },
+    {
+      id: 'demo-txn-4',
+      code: 'TXN-2026-0840',
+      userId: clientId,
+      orderId: 'demo-job-2',
+      orderCode: 'PFB-2026-0187',
+      label: 'มัดจำคำสั่งจ้าง • ออกแบบฉลากขนมอบ',
+      amount: 2100,
+      status: 'success' as const,
+      createdAt: new Date(now - 2 * 24 * 60 * 60 * 1000),
+    },
+  ]
+
+  for (const row of transactionRows) {
+    await db.insert(transactions).values(row).onConflictDoNothing()
+  }
+
+  return notificationRows.length + transactionRows.length
+}
+
 let ensurePromise: Promise<void> | null = null
 
 /**
@@ -405,6 +525,8 @@ export function ensureDemoData(): Promise<void> {
     const [portfolioCount] = await db.select({ value: count() }).from(portfolios)
     const [serviceCount] = await db.select({ value: count() }).from(services)
     const [jobCount] = await db.select({ value: count() }).from(jobRequests)
+    const [notificationCount] = await db.select({ value: count() }).from(notifications)
+    const [transactionCount] = await db.select({ value: count() }).from(transactions)
 
     if (Number(userCount?.value ?? 0) === 0) {
       await seedDemoUsers()
@@ -421,6 +543,10 @@ export function ensureDemoData(): Promise<void> {
 
     if (Number(jobCount?.value ?? 0) === 0) {
       await seedJobRequests()
+    }
+
+    if (Number(notificationCount?.value ?? 0) === 0 || Number(transactionCount?.value ?? 0) === 0) {
+      await seedNotificationsAndTransactions()
     }
   })().catch((error: unknown) => {
     ensurePromise = null
