@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="ภาพโปรไฟล์โทนน้ำตาล">
+  <rect width="160" height="160" fill="#F2E8D5"/>
+  <circle cx="80" cy="64" r="30" fill="#C98E63"/>
+  <path d="M80 34c-18 0-30 13-30 30 0 4 1 7 2 10 3-14 14-22 28-22s25 8 28 22c1-3 2-6 2-10 0-17-12-30-30-30Z" fill="#5A3A24"/>
+  <path d="M32 160c0-30 21-48 48-48s48 18 48 48Z" fill="#8B5E3C"/>
+  <circle cx="69" cy="65" r="3" fill="#3B2618"/>
+  <circle cx="91" cy="65" r="3" fill="#3B2618"/>
+  <path d="M72 78c5 4 11 4 16 0" stroke="#3B2618" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>
