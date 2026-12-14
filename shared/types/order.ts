@@ -47,6 +47,7 @@ export interface OrderDetail {
   totalStages: number
   createdAt: string
   viewerRole: 'creator' | 'client'
+  reviewed: boolean
   service: OrderServiceRef | null
   package: OrderPackageRef | null
   creator: OrderCreator

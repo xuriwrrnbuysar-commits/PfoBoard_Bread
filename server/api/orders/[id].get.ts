@@ -6,6 +6,7 @@ import { ensureDemoData } from '../../database/seed'
 import {
   creatorProfiles,
   jobRequests,
+  orderReviews,
   servicePackages,
   services,
   users,
@@ -129,6 +130,12 @@ export default defineEventHandler(async (event): Promise<OrderDetailResponse> =>
     throw createError({ statusCode: 404, statusMessage: 'ไม่พบคำสั่งจ้างนี้ในบัญชีของคุณ' })
   }
 
+  const [review] = await db
+    .select({ id: orderReviews.id })
+    .from(orderReviews)
+    .where(eq(orderReviews.orderId, id))
+    .limit(1)
+
   const order: OrderDetail = {
     id: row.id,
     code: row.code,
@@ -144,6 +151,7 @@ export default defineEventHandler(async (event): Promise<OrderDetailResponse> =>
     totalStages: row.totalStages,
     createdAt: row.createdAt.toISOString(),
     viewerRole: isCreator ? 'creator' : 'client',
+    reviewed: Boolean(review),
     service: row.serviceId
       ? {
           id: row.serviceId,

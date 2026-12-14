@@ -320,3 +320,32 @@ export const collectionItems = sqliteTable(
 )
 
 export type CollectionItemRow = typeof collectionItems.$inferSelect
+
+export const orderReviews = sqliteTable(
+  'order_reviews',
+  {
+    id: text('id').primaryKey(),
+    orderId: text('order_id')
+      .notNull()
+      .unique()
+      .references(() => jobRequests.id, { onDelete: 'cascade' }),
+    creatorId: text('creator_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    rating: real('rating').notNull().default(5),
+    quality: integer('quality').notNull().default(5),
+    communication: integer('communication').notNull().default(5),
+    punctuality: integer('punctuality').notNull().default(5),
+    tags: text('tags').notNull().default('[]'),
+    comment: text('comment').notNull().default(''),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('order_reviews_creator_id_idx').on(table.creatorId)],
+)
+
+export type OrderReviewRow = typeof orderReviews.$inferSelect
