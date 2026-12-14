@@ -25,8 +25,6 @@ const gallery = computed(() =>
   service.value.images.length ? service.value.images : [service.value.coverImage],
 )
 
-const notice = ref('')
-
 useHead(() => ({
   title: `${service.value.title} — PfoBoard`,
   meta: [{ name: 'description', content: service.value.description.slice(0, 160) }],
@@ -39,14 +37,14 @@ const statusLabel = computed(() =>
 )
 
 async function selectPackage(item: ServicePackage) {
-  notice.value = ''
+  const target = `/services/${service.value.id}/hire?package=${item.id}`
 
   if (!user.value) {
-    await navigateTo({ path: '/login', query: { redirect: route.fullPath } })
+    await navigateTo({ path: '/login', query: { redirect: target } })
     return
   }
 
-  notice.value = `เลือก “${item.name}” แล้ว — ระบบสั่งจ้างและชำระเงินจะเปิดใช้งานเร็ว ๆ นี้`
+  await navigateTo(target)
 }
 </script>
 
@@ -161,14 +159,6 @@ async function selectPackage(item: ServicePackage) {
         </article>
       </div>
     </section>
-
-    <div
-      v-if="notice"
-      role="status"
-      class="rounded-[6px] border border-accent/50 bg-accent-container px-4 py-2.5 font-body text-body-md text-on-accent-container"
-    >
-      {{ notice }}
-    </div>
 
     <!-- Reviews -->
     <section

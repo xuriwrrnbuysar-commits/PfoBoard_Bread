@@ -8,6 +8,7 @@ export type JobRequestStatus =
 export interface JobRequest {
   id: string
   code: string
+  serviceId: string | null
   clientName: string
   clientProject: string
   title: string
@@ -24,6 +25,8 @@ export interface DashboardSummary {
   inProgress: number
   publishedPortfolios: number
   portfolioViews: number
+  completedJobs: number
+  totalBudget: number
 }
 
 export interface DashboardResponse {

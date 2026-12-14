@@ -33,6 +33,8 @@ const summary = computed(
       inProgress: 0,
       publishedPortfolios: 0,
       portfolioViews: 0,
+      completedJobs: 0,
+      totalBudget: 0,
     },
 )
 
@@ -45,6 +47,13 @@ const statusMeta: Record<JobRequest['status'], { label: string; className: strin
   in_progress: { label: 'กำลังทำ', className: 'bg-primary-container text-on-primary-container' },
   declined: { label: 'ปฏิเสธแล้ว', className: 'bg-surface-container text-on-surface' },
   completed: { label: 'เสร็จสิ้น', className: 'bg-success-container text-on-success-container' },
+}
+
+function clientStatusLabel(status: JobRequest['status']): string {
+  if (status === 'new') return 'รอครีเอเตอร์ตอบรับ'
+  if (status === 'declined') return 'ไม่ได้รับงาน'
+  if (status === 'completed') return 'เสร็จสิ้น'
+  return 'กำลังดำเนินการ'
 }
 
 async function handleLogout() {
@@ -135,30 +144,58 @@ async function respond(item: JobRequest, action: 'accept' | 'decline') {
 
     <!-- Summary Metrics -->
     <section class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
-        <span class="font-label text-label-md text-on-surface-variant">คำขอจ้างงานใหม่</span>
-        <span class="font-headline text-headline-lg tabular-nums text-primary">
-          {{ summary.newRequests }}
-        </span>
-      </article>
-      <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
-        <span class="font-label text-label-md text-on-surface-variant">งานที่กำลังดำเนินการ</span>
-        <span class="font-headline text-headline-lg tabular-nums text-on-surface">
-          {{ summary.inProgress }}
-        </span>
-      </article>
-      <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
-        <span class="font-label text-label-md text-on-surface-variant">ผลงานที่เผยแพร่</span>
-        <span class="font-headline text-headline-lg tabular-nums text-secondary">
-          {{ summary.publishedPortfolios }}
-        </span>
-      </article>
-      <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
-        <span class="font-label text-label-md text-on-surface-variant">ยอดเข้าชมผลงาน</span>
-        <span class="font-headline text-headline-lg tabular-nums text-on-surface">
-          {{ priceFormatter.format(summary.portfolioViews) }}
-        </span>
-      </article>
+      <template v-if="isCreator">
+        <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
+          <span class="font-label text-label-md text-on-surface-variant">คำขอจ้างงานใหม่</span>
+          <span class="font-headline text-headline-lg tabular-nums text-primary">
+            {{ summary.newRequests }}
+          </span>
+        </article>
+        <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
+          <span class="font-label text-label-md text-on-surface-variant">งานที่กำลังดำเนินการ</span>
+          <span class="font-headline text-headline-lg tabular-nums text-on-surface">
+            {{ summary.inProgress }}
+          </span>
+        </article>
+        <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
+          <span class="font-label text-label-md text-on-surface-variant">ผลงานที่เผยแพร่</span>
+          <span class="font-headline text-headline-lg tabular-nums text-secondary">
+            {{ summary.publishedPortfolios }}
+          </span>
+        </article>
+        <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
+          <span class="font-label text-label-md text-on-surface-variant">ยอดเข้าชมผลงาน</span>
+          <span class="font-headline text-headline-lg tabular-nums text-on-surface">
+            {{ priceFormatter.format(summary.portfolioViews) }}
+          </span>
+        </article>
+      </template>
+      <template v-else>
+        <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
+          <span class="font-label text-label-md text-on-surface-variant">คำขอจ้างที่ส่งไป</span>
+          <span class="font-headline text-headline-lg tabular-nums text-primary">
+            {{ requests.length }}
+          </span>
+        </article>
+        <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
+          <span class="font-label text-label-md text-on-surface-variant">รอครีเอเตอร์ตอบรับ</span>
+          <span class="font-headline text-headline-lg tabular-nums text-secondary">
+            {{ summary.newRequests }}
+          </span>
+        </article>
+        <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
+          <span class="font-label text-label-md text-on-surface-variant">งานที่กำลังดำเนินการ</span>
+          <span class="font-headline text-headline-lg tabular-nums text-on-surface">
+            {{ summary.inProgress }}
+          </span>
+        </article>
+        <article class="flex flex-col gap-1 rounded-sm border border-outline-variant bg-surface-container-low p-5">
+          <span class="font-label text-label-md text-on-surface-variant">งานที่เสร็จสิ้น</span>
+          <span class="font-headline text-headline-lg tabular-nums text-on-surface">
+            {{ summary.completedJobs }}
+          </span>
+        </article>
+      </template>
     </section>
 
     <div
@@ -189,7 +226,7 @@ async function respond(item: JobRequest, action: 'accept' | 'decline') {
         </NuxtLink>
       </header>
 
-      <div v-if="isCreator && requests.length" class="divide-y divide-outline-variant/60">
+      <div v-if="requests.length" class="divide-y divide-outline-variant/60">
         <div
           v-for="item in requests"
           :key="item.id"
@@ -205,13 +242,19 @@ async function respond(item: JobRequest, action: 'accept' | 'decline') {
                 class="rounded-full px-2.5 py-0.5 font-label text-label-sm"
                 :class="statusMeta[item.status].className"
               >
-                {{ statusMeta[item.status].label }}
+                {{ isCreator ? statusMeta[item.status].label : clientStatusLabel(item.status) }}
               </span>
             </div>
             <p class="font-body text-body-md tabular-nums text-on-surface-variant">
               <template v-if="item.status === 'new'">
-                {{ item.clientName }} ({{ item.clientProject }}) • งบประมาณ
-                ฿{{ priceFormatter.format(item.budget) }} • {{ item.durationDays }} วัน
+                <template v-if="isCreator">
+                  {{ item.clientName }} ({{ item.clientProject }}) • งบประมาณ
+                  ฿{{ priceFormatter.format(item.budget) }} • {{ item.durationDays }} วัน
+                </template>
+                <template v-else>
+                  {{ item.clientProject }} • งบประมาณ ฿{{ priceFormatter.format(item.budget) }} •
+                  {{ item.durationDays }} วัน
+                </template>
               </template>
               <template v-else-if="item.status === 'in_progress'">
                 {{ item.clientName }} ({{ item.clientProject }}) • ขั้นตอนที่
@@ -226,45 +269,55 @@ async function respond(item: JobRequest, action: 'accept' | 'decline') {
             </p>
           </div>
 
-          <div v-if="item.status === 'new'" class="flex shrink-0 items-center gap-3">
-            <button
-              type="button"
-              :disabled="busyId === item.id"
-              class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container disabled:opacity-60"
-              @click="respond(item, 'decline')"
-            >
-              ปฏิเสธ
-            </button>
-            <button
-              type="button"
-              :disabled="busyId === item.id"
-              class="inline-flex items-center justify-center rounded bg-primary px-5 py-2.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary disabled:opacity-60"
-              @click="respond(item, 'accept')"
-            >
-              ตอบรับคำขอ
-            </button>
+          <div v-if="isCreator">
+            <div v-if="item.status === 'new'" class="flex shrink-0 items-center gap-3">
+              <button
+                type="button"
+                :disabled="busyId === item.id"
+                class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container disabled:opacity-60"
+                @click="respond(item, 'decline')"
+              >
+                ปฏิเสธ
+              </button>
+              <button
+                type="button"
+                :disabled="busyId === item.id"
+                class="inline-flex items-center justify-center rounded bg-primary px-5 py-2.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary disabled:opacity-60"
+                @click="respond(item, 'accept')"
+              >
+                ตอบรับคำขอ
+              </button>
+            </div>
+            <div v-else class="flex shrink-0 items-center gap-3">
+              <NuxtLink
+                v-if="item.status === 'completed'"
+                to="/dashboard/portfolio"
+                class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
+              >
+                ดูรายละเอียด
+              </NuxtLink>
+              <NuxtLink
+                v-else-if="item.status === 'in_progress'"
+                to="/dashboard/portfolio"
+                class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
+              >
+                เข้าสู่พื้นที่ทำงาน
+              </NuxtLink>
+              <NuxtLink
+                v-else
+                to="/dashboard/portfolio"
+                class="inline-flex items-center justify-center rounded border border-outline-variant bg-surface-container-low px-5 py-2.5 font-label text-label-md text-on-surface-variant hover:border-primary hover:text-primary"
+              >
+                ดูผลงานของฉัน
+              </NuxtLink>
+            </div>
           </div>
           <div v-else class="flex shrink-0 items-center gap-3">
             <NuxtLink
-              v-if="item.status === 'completed'"
-              to="/dashboard/portfolio"
+              :to="item.serviceId ? `/services/${item.serviceId}` : '/search'"
               class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
             >
-              ดูรายละเอียด
-            </NuxtLink>
-            <NuxtLink
-              v-else-if="item.status === 'in_progress'"
-              to="/dashboard/portfolio"
-              class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
-            >
-              เข้าสู่พื้นที่ทำงาน
-            </NuxtLink>
-            <NuxtLink
-              v-else
-              to="/dashboard/portfolio"
-              class="inline-flex items-center justify-center rounded border border-outline-variant bg-surface-container-low px-5 py-2.5 font-label text-label-md text-on-surface-variant hover:border-primary hover:text-primary"
-            >
-              ดูผลงานของฉัน
+              ดูบริการที่จ้าง
             </NuxtLink>
           </div>
         </div>
