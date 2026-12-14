@@ -276,3 +276,47 @@ export const transactions = sqliteTable(
 )
 
 export type TransactionRow = typeof transactions.$inferSelect
+
+export const collections = sqliteTable(
+  'collections',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('collections_user_id_idx').on(table.userId)],
+)
+
+export type CollectionRow = typeof collections.$inferSelect
+
+export const collectionItems = sqliteTable(
+  'collection_items',
+  {
+    id: text('id').primaryKey(),
+    collectionId: text('collection_id')
+      .notNull()
+      .references(() => collections.id, { onDelete: 'cascade' }),
+    portfolioId: text('portfolio_id')
+      .notNull()
+      .references(() => portfolios.id, { onDelete: 'cascade' }),
+    addedAt: integer('added_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    index('collection_items_collection_id_idx').on(table.collectionId),
+    index('collection_items_portfolio_id_idx').on(table.portfolioId),
+    uniqueIndex('collection_items_unique_idx').on(table.collectionId, table.portfolioId),
+  ],
+)
+
+export type CollectionItemRow = typeof collectionItems.$inferSelect
