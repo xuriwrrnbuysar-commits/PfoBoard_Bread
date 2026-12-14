@@ -8,6 +8,8 @@ import {
   creatorProfiles,
   jobRequests,
   notifications,
+  orderStageComments,
+  orderStageFiles,
   portfolios,
   servicePackages,
   serviceReviews,
@@ -589,6 +591,56 @@ let ensurePromise: Promise<void> | null = null
  * SQLite file in /tmp starts empty on every cold instance, so pages would 404
  * even though the seed plugin already ran on another instance.
  */
+/** สร้างไฟล์และความคิดเห็นตัวอย่างในพื้นที่ทำงาน */
+export async function seedWorkspaceContent(): Promise<number> {
+  const creatorId = await findUserIdByUsername('demo_creator')
+  const clientId = await findUserIdByUsername('demo_client')
+  if (!creatorId || !clientId) return 0
+
+  const now = Date.now()
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300"><rect width="480" height="300" fill="#F2E8D5"/><rect x="40" y="40" width="400" height="220" rx="8" fill="#FFFFFF" stroke="#8B5E3C" stroke-width="3"/><text x="240" y="130" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#8B5E3C">Draft Concept</text><text x="240" y="170" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#4A443C">แนวทางบรรจุภัณฑ์ชาสมุนไพร</text></svg>`
+  const dataUrl = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+
+  await db
+    .insert(orderStageFiles)
+    .values({
+      id: 'demo-stage-file-1',
+      orderId: 'demo-job-3',
+      stage: 1,
+      fileName: 'draft_concept_v1.svg',
+      mimeType: 'image/svg+xml',
+      sizeBytes: Buffer.byteLength(svg),
+      dataUrl,
+      uploadedBy: creatorId,
+      createdAt: new Date(now - 3 * 24 * 60 * 60 * 1000),
+    })
+    .onConflictDoNothing()
+
+  await db
+    .insert(orderStageComments)
+    .values([
+      {
+        id: 'demo-stage-comment-1',
+        orderId: 'demo-job-3',
+        stage: 1,
+        userId: creatorId,
+        body: 'แนบร่างแนวคิด 2 แบบมาให้ตรวจสอบครับ เลือกแนวทางที่ชอบได้เลย',
+        createdAt: new Date(now - 3 * 24 * 60 * 60 * 1000),
+      },
+      {
+        id: 'demo-stage-comment-2',
+        orderId: 'demo-job-3',
+        stage: 1,
+        userId: clientId,
+        body: 'ชอบแบบที่สองครับ ขอให้เพิ่มโทนสีเขียวสมุนไพรอีกนิด',
+        createdAt: new Date(now - 2 * 24 * 60 * 60 * 1000),
+      },
+    ])
+    .onConflictDoNothing()
+
+  return 2
+}
+
 export function ensureDemoData(): Promise<void> {
   ensurePromise ??= (async () => {
     const [userCount] = await db.select({ value: count() }).from(users)
@@ -623,6 +675,8 @@ export function ensureDemoData(): Promise<void> {
     if (Number(collectionCount?.value ?? 0) === 0) {
       await seedCollections()
     }
+
+    await seedWorkspaceContent()
   })().catch((error: unknown) => {
     ensurePromise = null
     throw error

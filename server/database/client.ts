@@ -205,6 +205,29 @@ CREATE TABLE IF NOT EXISTS order_reviews (
   created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
 );
 CREATE INDEX IF NOT EXISTS order_reviews_creator_id_idx ON order_reviews (creator_id);
+
+CREATE TABLE IF NOT EXISTS order_stage_files (
+  id TEXT PRIMARY KEY NOT NULL,
+  order_id TEXT NOT NULL REFERENCES job_requests(id) ON DELETE CASCADE,
+  stage INTEGER NOT NULL,
+  file_name TEXT NOT NULL,
+  mime_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+  size_bytes INTEGER NOT NULL DEFAULT 0,
+  data_url TEXT NOT NULL,
+  uploaded_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS order_stage_files_order_id_idx ON order_stage_files (order_id);
+
+CREATE TABLE IF NOT EXISTS order_stage_comments (
+  id TEXT PRIMARY KEY NOT NULL,
+  order_id TEXT NOT NULL REFERENCES job_requests(id) ON DELETE CASCADE,
+  stage INTEGER NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS order_stage_comments_order_id_idx ON order_stage_comments (order_id);
 `
 
 export { getDatabasePath }

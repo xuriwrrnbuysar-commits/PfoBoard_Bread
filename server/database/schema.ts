@@ -349,3 +349,48 @@ export const orderReviews = sqliteTable(
 )
 
 export type OrderReviewRow = typeof orderReviews.$inferSelect
+
+export const orderStageFiles = sqliteTable(
+  'order_stage_files',
+  {
+    id: text('id').primaryKey(),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => jobRequests.id, { onDelete: 'cascade' }),
+    stage: integer('stage').notNull(),
+    fileName: text('file_name').notNull(),
+    mimeType: text('mime_type').notNull().default('application/octet-stream'),
+    sizeBytes: integer('size_bytes').notNull().default(0),
+    dataUrl: text('data_url').notNull(),
+    uploadedBy: text('uploaded_by')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('order_stage_files_order_id_idx').on(table.orderId)],
+)
+
+export type OrderStageFileRow = typeof orderStageFiles.$inferSelect
+
+export const orderStageComments = sqliteTable(
+  'order_stage_comments',
+  {
+    id: text('id').primaryKey(),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => jobRequests.id, { onDelete: 'cascade' }),
+    stage: integer('stage').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('order_stage_comments_order_id_idx').on(table.orderId)],
+)
+
+export type OrderStageCommentRow = typeof orderStageComments.$inferSelect

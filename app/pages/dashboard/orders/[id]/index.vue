@@ -110,12 +110,22 @@ useHead(() => ({ title: `คำสั่งจ้าง ${order.value.code} — 
           รหัสคำสั่งจ้าง #{{ order.code }} · ออกเมื่อ {{ createdAtLabel }}
         </p>
       </div>
-      <span
-        class="rounded-full px-3.5 py-1.5 font-label text-label-sm"
-        :class="statusMeta[order.status].className"
-      >
-        {{ statusMeta[order.status].label }}
-      </span>
+      <div class="flex flex-wrap items-center gap-3">
+        <span
+          class="rounded-full px-3.5 py-1.5 font-label text-label-sm"
+          :class="statusMeta[order.status].className"
+        >
+          {{ statusMeta[order.status].label }}
+        </span>
+        <NuxtLink
+          v-if="order.status === 'in_progress' || order.status === 'completed'"
+          :to="`/dashboard/orders/${order.id}/workspace`"
+          class="inline-flex items-center gap-1.5 rounded bg-primary px-4 py-2 font-label text-label-md text-on-primary transition-colors hover:bg-secondary"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">space_dashboard</span>
+          <span>เปิดพื้นที่ทำงาน</span>
+        </NuxtLink>
+      </div>
     </div>
 
     <!-- Stepper -->
