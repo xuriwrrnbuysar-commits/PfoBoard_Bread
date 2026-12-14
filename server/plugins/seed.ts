@@ -1,4 +1,10 @@
-import { seedCreatorProfiles, seedDemoUsers, seedPortfolios, seedServices } from '../database/seed'
+import {
+  seedCreatorProfiles,
+  seedDemoUsers,
+  seedJobRequests,
+  seedPortfolios,
+  seedServices,
+} from '../database/seed'
 
 export default defineNitroPlugin(async () => {
   const flag = process.env.NUXT_SEED_DEMO
@@ -12,6 +18,7 @@ export default defineNitroPlugin(async () => {
     const profilesCreated = await seedCreatorProfiles()
     const portfoliosCreated = await seedPortfolios()
     const servicesCreated = await seedServices()
+    const jobsCreated = await seedJobRequests()
 
     if (usersCreated.length > 0) {
       console.info(`[pfoboard] seeded demo accounts: ${usersCreated.join(', ')}`)
@@ -24,6 +31,9 @@ export default defineNitroPlugin(async () => {
     }
     if (servicesCreated > 0) {
       console.info(`[pfoboard] seeded demo services: ${servicesCreated}`)
+    }
+    if (jobsCreated > 0) {
+      console.info(`[pfoboard] seeded demo job requests: ${jobsCreated}`)
     }
   } catch (error) {
     console.error('[pfoboard] failed to seed demo data', error)

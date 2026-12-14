@@ -2,6 +2,7 @@ import {
   DEMO_ACCOUNTS,
   seedCreatorProfiles,
   seedDemoUsers,
+  seedJobRequests,
   seedPortfolios,
   seedServices,
 } from '../server/database/seed'
@@ -10,6 +11,7 @@ const created = await seedDemoUsers()
 const profilesCreated = await seedCreatorProfiles()
 const portfoliosCreated = await seedPortfolios()
 const servicesCreated = await seedServices()
+const jobsCreated = await seedJobRequests()
 
 if (created.length > 0) {
   console.log(`✓ สร้างบัญชีตัวอย่าง ${created.length} บัญชี:`)
@@ -35,4 +37,9 @@ console.log(
   servicesCreated > 0
     ? `✓ เตรียมบริการและแพ็กเกจ ${servicesCreated} รายการ`
     : '• ไม่พบบริการตัวอย่าง',
+)
+console.log(
+  jobsCreated > 0
+    ? `✓ เตรียมคำขอจ้างงานตัวอย่าง ${jobsCreated} รายการ`
+    : '• ไม่พบคำขอจ้างงานตัวอย่าง',
 )
