@@ -228,3 +228,51 @@ export const userSettings = sqliteTable('user_settings', {
 })
 
 export type UserSettingsRow = typeof userSettings.$inferSelect
+
+export const notifications = sqliteTable(
+  'notifications',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type').notNull().default('system'),
+    title: text('title').notNull(),
+    body: text('body').notNull().default(''),
+    link: text('link').notNull().default(''),
+    isRead: integer('is_read', { mode: 'boolean' }).notNull().default(false),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    index('notifications_user_id_idx').on(table.userId),
+    index('notifications_is_read_idx').on(table.isRead),
+  ],
+)
+
+export type NotificationRow = typeof notifications.$inferSelect
+
+export const transactions = sqliteTable(
+  'transactions',
+  {
+    id: text('id').primaryKey(),
+    code: text('code').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    orderId: text('order_id').references(() => jobRequests.id, { onDelete: 'set null' }),
+    orderCode: text('order_code').notNull().default(''),
+    label: text('label').notNull(),
+    amount: integer('amount').notNull().default(0),
+    status: text('status', { enum: ['pending', 'success', 'refunded'] })
+      .notNull()
+      .default('success'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('transactions_user_id_idx').on(table.userId)],
+)
+
+export type TransactionRow = typeof transactions.$inferSelect

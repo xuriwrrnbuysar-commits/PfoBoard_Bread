@@ -124,6 +124,13 @@ async function respond(item: JobRequest, action: 'accept' | 'decline') {
           </NuxtLink>
         </template>
         <NuxtLink
+          to="/dashboard/notifications"
+          class="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-label-md text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+          การแจ้งเตือน
+        </NuxtLink>
+        <NuxtLink
           to="/dashboard/profile"
           class="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-label-md text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
         >

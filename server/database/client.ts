@@ -144,6 +144,32 @@ CREATE TABLE IF NOT EXISTS user_settings (
   notify_updates INTEGER NOT NULL DEFAULT 1,
   notify_news INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL DEFAULT 'system',
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  link TEXT NOT NULL DEFAULT '',
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS notifications_user_id_idx ON notifications (user_id);
+CREATE INDEX IF NOT EXISTS notifications_is_read_idx ON notifications (is_read);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id TEXT PRIMARY KEY NOT NULL,
+  code TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  order_id TEXT REFERENCES job_requests(id) ON DELETE SET NULL,
+  order_code TEXT NOT NULL DEFAULT '',
+  label TEXT NOT NULL,
+  amount INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'success',
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS transactions_user_id_idx ON transactions (user_id);
 `
 
 export { getDatabasePath }
