@@ -114,6 +114,13 @@ async function respond(item: JobRequest, action: 'accept' | 'decline') {
             <span>สร้างบริการใหม่</span>
           </NuxtLink>
         </template>
+        <NuxtLink
+          to="/dashboard/profile"
+          class="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-label-md text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">manage_accounts</span>
+          แก้ไขโปรไฟล์
+        </NuxtLink>
         <button
           type="button"
           :disabled="loggingOut"

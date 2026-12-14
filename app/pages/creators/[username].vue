@@ -32,6 +32,10 @@ const profile = computed<CreatorProfileResponse>(
 const creator = computed(() => profile.value.creator)
 const portfolios = computed(() => profile.value.portfolios)
 
+const isOwnProfile = computed(
+  () => Boolean(user.value && user.value.username === creator.value.username),
+)
+
 const specialtyTags = computed(() =>
   creator.value.specialties
     .split('•')
@@ -114,27 +118,36 @@ function hire() {
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
-              @click="follow"
-            >
-              ติดตาม
-            </button>
-            <button
-              type="button"
-              class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
-              @click="message"
-            >
-              ส่งข้อความ
-            </button>
-            <button
-              type="button"
+            <NuxtLink
+              v-if="isOwnProfile"
+              to="/dashboard/profile"
               class="inline-flex items-center justify-center rounded bg-primary px-5 py-2.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary"
-              @click="hire"
             >
-              จ้างงานจากผลงาน
-            </button>
+              แก้ไขโปรไฟล์
+            </NuxtLink>
+            <template v-else>
+              <button
+                type="button"
+                class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
+                @click="follow"
+              >
+                ติดตาม
+              </button>
+              <button
+                type="button"
+                class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
+                @click="message"
+              >
+                ส่งข้อความ
+              </button>
+              <button
+                type="button"
+                class="inline-flex items-center justify-center rounded bg-primary px-5 py-2.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary"
+                @click="hire"
+              >
+                จ้างงานจากผลงาน
+              </button>
+            </template>
           </div>
         </div>
       </section>
