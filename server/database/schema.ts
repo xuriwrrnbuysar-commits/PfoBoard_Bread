@@ -217,3 +217,14 @@ export const jobRequests = sqliteTable(
 
 export type JobRequestRow = typeof jobRequests.$inferSelect
 export type NewJobRequestRow = typeof jobRequests.$inferInsert
+
+export const userSettings = sqliteTable('user_settings', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  notifyMessages: integer('notify_messages', { mode: 'boolean' }).notNull().default(true),
+  notifyUpdates: integer('notify_updates', { mode: 'boolean' }).notNull().default(true),
+  notifyNews: integer('notify_news', { mode: 'boolean' }).notNull().default(false),
+})
+
+export type UserSettingsRow = typeof userSettings.$inferSelect

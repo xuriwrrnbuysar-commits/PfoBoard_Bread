@@ -130,6 +130,13 @@ async function respond(item: JobRequest, action: 'accept' | 'decline') {
           <span class="material-symbols-outlined text-title-md" aria-hidden="true">manage_accounts</span>
           แก้ไขโปรไฟล์
         </NuxtLink>
+        <NuxtLink
+          to="/dashboard/settings"
+          class="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-label-md text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+          ตั้งค่าบัญชี
+        </NuxtLink>
         <button
           type="button"
           :disabled="loggingOut"

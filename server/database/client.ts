@@ -137,6 +137,13 @@ CREATE TABLE IF NOT EXISTS job_requests (
 );
 CREATE INDEX IF NOT EXISTS job_requests_creator_id_idx ON job_requests (creator_id);
 CREATE INDEX IF NOT EXISTS job_requests_status_idx ON job_requests (status);
+
+CREATE TABLE IF NOT EXISTS user_settings (
+  user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  notify_messages INTEGER NOT NULL DEFAULT 1,
+  notify_updates INTEGER NOT NULL DEFAULT 1,
+  notify_news INTEGER NOT NULL DEFAULT 0
+);
 `
 
 export { getDatabasePath }
