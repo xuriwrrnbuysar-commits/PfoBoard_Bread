@@ -324,10 +324,13 @@ export async function seedJobRequests(): Promise<number> {
   const creatorId = await findUserIdByUsername('demo_creator')
   if (!creatorId) return 0
 
+  const demoClientId = await findUserIdByUsername('demo_client')
+
   const rows = [
     {
       id: 'demo-job-1',
       code: 'PFB-2026-0186',
+      clientId: demoClientId,
       clientName: 'คุณกานต์',
       clientProject: 'ร้านกาแฟ Kinship',
       title: 'ออกแบบอัตลักษณ์ร้านกาแฟ',
@@ -340,6 +343,7 @@ export async function seedJobRequests(): Promise<number> {
     {
       id: 'demo-job-2',
       code: 'PFB-2026-0187',
+      clientId: demoClientId,
       clientName: 'คุณพิมพ์',
       clientProject: 'ร้านขนมอบอุ่น',
       title: 'ออกแบบฉลากขนมอบ',
