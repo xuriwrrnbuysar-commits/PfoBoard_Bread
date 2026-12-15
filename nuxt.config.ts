@@ -21,7 +21,7 @@ export default defineNuxtConfig({
           content:
             'PfoBoard บอร์ดรวมพอร์ตโฟลิโอและบริการออกแบบครบวงจร ดูผลงานจริง เปรียบเทียบแพ็กเกจ และจ้างงานอย่างปลอดภัย',
         },
-        { name: 'theme-color', content: '#9b8866' },
+        { name: 'theme-color', content: '#F2E8D5' },
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
