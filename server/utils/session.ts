@@ -81,6 +81,15 @@ export async function requireUser(event: H3Event): Promise<UserRow> {
   return user
 }
 
+/** Throw 401 when there is no valid session, or 403 when the user is not an admin. */
+export async function requireAdmin(event: H3Event): Promise<UserRow> {
+  const user = await requireUser(event)
+  if (user.role !== 'admin') {
+    throw createError({ statusCode: 403, statusMessage: 'เฉพาะผู้ดูแลระบบเท่านั้นที่เข้าถึงส่วนนี้ได้' })
+  }
+  return user
+}
+
 /** Delete the current session row and clear the cookie. */
 export async function destroyUserSession(event: H3Event): Promise<void> {
   const token = getCookie(event, SESSION_COOKIE)

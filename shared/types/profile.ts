@@ -1,7 +1,7 @@
 export interface EditableProfile {
   username: string
   email: string
-  role: 'creator' | 'client'
+  role: 'creator' | 'client' | 'admin'
   displayName: string
   avatarUrl: string | null
   bio: string | null

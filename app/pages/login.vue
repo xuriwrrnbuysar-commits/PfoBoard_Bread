@@ -47,7 +47,13 @@ async function onSubmit() {
       password: form.password,
       remember: form.remember,
     })
-    await navigateTo(safeRedirect(route.query.redirect))
+    await navigateTo(
+      route.query.redirect
+        ? safeRedirect(route.query.redirect)
+        : auth.user.value?.role === 'admin'
+          ? '/admin'
+          : '/',
+    )
   } catch (error) {
     errorMessage.value = getApiErrorMessage(error, 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง')
   } finally {
