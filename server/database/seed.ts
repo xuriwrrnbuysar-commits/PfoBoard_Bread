@@ -5,8 +5,10 @@ import { db } from './client'
 import {
   collectionItems,
   collections,
+  conversationReads,
   creatorProfiles,
   jobRequests,
+  messages,
   notifications,
   orderStageComments,
   orderStageFiles,
@@ -641,6 +643,89 @@ export async function seedWorkspaceContent(): Promise<number> {
   return 2
 }
 
+/** สร้างข้อความและไฟล์ตัวอย่างสำหรับห้องแชท */
+export async function seedMessages(): Promise<number> {
+  const creatorId = await findUserIdByUsername('demo_creator')
+  const clientId = await findUserIdByUsername('demo_client')
+  if (!creatorId || !clientId) return 0
+
+  const now = Date.now()
+  const hour = 60 * 60 * 1000
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="260"><rect width="420" height="260" fill="#F2E8D5"/><rect x="30" y="30" width="360" height="200" rx="10" fill="#FFFFFF" stroke="#8B5E3C" stroke-width="3"/><text x="210" y="120" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#8B5E3C">Draft v1</text><text x="210" y="155" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#4A443C">ชาสมุนไพร Roots</text></svg>`
+  const dataUrl = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+
+  await db
+    .insert(messages)
+    .values([
+      {
+        id: 'demo-msg-1',
+        orderId: 'demo-job-3',
+        senderId: creatorId,
+        body: 'สวัสดีครับ ส่งไฟล์ร่างเบื้องต้นให้ตรวจสอบนะครับ',
+        createdAt: new Date(now - 2 * hour),
+      },
+      {
+        id: 'demo-msg-2',
+        orderId: 'demo-job-3',
+        senderId: creatorId,
+        body: '',
+        fileName: 'draft_v1.svg',
+        mimeType: 'image/svg+xml',
+        sizeBytes: Buffer.byteLength(svg),
+        dataUrl,
+        createdAt: new Date(now - 2 * hour + 60 * 1000),
+      },
+      {
+        id: 'demo-msg-3',
+        orderId: 'demo-job-3',
+        senderId: clientId,
+        body: 'ได้รับไฟล์แล้วครับ เดี๋ยวตรวจดูแล้วแจ้งกลับนะครับ',
+        createdAt: new Date(now - 1.8 * hour),
+      },
+      {
+        id: 'demo-msg-4',
+        orderId: 'demo-job-1',
+        senderId: clientId,
+        body: 'สวัสดีครับ สนใจจ้างออกแบบอัตลักษณ์ร้านกาแฟครับ',
+        createdAt: new Date(now - 5 * hour),
+      },
+      {
+        id: 'demo-msg-5',
+        orderId: 'demo-job-1',
+        senderId: creatorId,
+        body: 'สวัสดีครับ ยินดีครับ แจ้งรายละเอียดเพิ่มเติมได้เลย',
+        createdAt: new Date(now - 4.5 * hour),
+      },
+    ])
+    .onConflictDoNothing()
+
+  await db
+    .insert(conversationReads)
+    .values([
+      {
+        id: 'demo-read-1',
+        orderId: 'demo-job-3',
+        userId: creatorId,
+        lastReadAt: new Date(now - 2.5 * hour),
+      },
+      {
+        id: 'demo-read-2',
+        orderId: 'demo-job-3',
+        userId: clientId,
+        lastReadAt: new Date(now - 30 * 60 * 1000),
+      },
+      {
+        id: 'demo-read-3',
+        orderId: 'demo-job-1',
+        userId: creatorId,
+        lastReadAt: new Date(now - 4.7 * hour),
+      },
+    ])
+    .onConflictDoNothing()
+
+  return 5
+}
+
 export function ensureDemoData(): Promise<void> {
   ensurePromise ??= (async () => {
     const [userCount] = await db.select({ value: count() }).from(users)
@@ -650,6 +735,7 @@ export function ensureDemoData(): Promise<void> {
     const [notificationCount] = await db.select({ value: count() }).from(notifications)
     const [transactionCount] = await db.select({ value: count() }).from(transactions)
     const [collectionCount] = await db.select({ value: count() }).from(collections)
+    const [messageCount] = await db.select({ value: count() }).from(messages)
 
     if (Number(userCount?.value ?? 0) === 0) {
       await seedDemoUsers()
@@ -677,6 +763,10 @@ export function ensureDemoData(): Promise<void> {
     }
 
     await seedWorkspaceContent()
+
+    if (Number(messageCount?.value ?? 0) === 0) {
+      await seedMessages()
+    }
   })().catch((error: unknown) => {
     ensurePromise = null
     throw error

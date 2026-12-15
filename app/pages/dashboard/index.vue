@@ -131,6 +131,13 @@ async function respond(item: JobRequest, action: 'accept' | 'decline') {
           คอลเลกชัน
         </NuxtLink>
         <NuxtLink
+          to="/dashboard/messages"
+          class="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-label-md text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+          ข้อความ
+        </NuxtLink>
+        <NuxtLink
           to="/dashboard/notifications"
           class="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-label-md text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
         >

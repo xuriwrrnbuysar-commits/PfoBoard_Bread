@@ -396,6 +396,14 @@ async function approveStage() {
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">description</span>
             <span>ดูรายละเอียดคำสั่งจ้าง</span>
           </NuxtLink>
+
+          <NuxtLink
+            :to="`/dashboard/messages?order=${order.id}`"
+            class="inline-flex w-full items-center justify-center gap-2 rounded border border-outline-variant bg-surface-container-low px-5 py-2.5 font-label text-label-md text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+            <span>เปิดห้องแชท</span>
+          </NuxtLink>
         </section>
       </aside>
     </div>
