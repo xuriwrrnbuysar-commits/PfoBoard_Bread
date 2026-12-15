@@ -442,3 +442,32 @@ export const conversationReads = sqliteTable(
 )
 
 export type ConversationReadRow = typeof conversationReads.$inferSelect
+
+export const escrowPayments = sqliteTable(
+  'escrow_payments',
+  {
+    id: text('id').primaryKey(),
+    code: text('code').notNull(),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => jobRequests.id, { onDelete: 'cascade' }),
+    stage: integer('stage').notNull(),
+    amount: integer('amount').notNull(),
+    fee: integer('fee').notNull().default(0),
+    total: integer('total').notNull(),
+    method: text('method').notNull().default('promptpay'),
+    status: text('status', { enum: ['pending', 'held', 'released', 'refunded'] })
+      .notNull()
+      .default('pending'),
+    paidAt: integer('paid_at', { mode: 'timestamp_ms' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    uniqueIndex('escrow_payments_code_unique').on(table.code),
+    uniqueIndex('escrow_payments_order_stage_unique').on(table.orderId, table.stage),
+  ],
+)
+
+export type EscrowPaymentRow = typeof escrowPayments.$inferSelect

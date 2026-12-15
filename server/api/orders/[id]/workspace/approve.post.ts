@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { createError, getRouterParam } from 'h3'
 import { z } from 'zod'
 import { db } from '../../../../database/client'
 import {
   creatorProfiles,
+  escrowPayments,
   jobRequests,
   notifications,
   transactions,
@@ -73,6 +74,30 @@ export default defineEventHandler(async (event) => {
       status: isFinal ? 'completed' : 'in_progress',
     })
     .where(eq(jobRequests.id, orderId))
+
+  const [escrow] = await db
+    .select()
+    .from(escrowPayments)
+    .where(and(eq(escrowPayments.orderId, orderId), eq(escrowPayments.stage, payload.stage)))
+    .limit(1)
+
+  if (escrow && escrow.status === 'held') {
+    await db
+      .update(escrowPayments)
+      .set({ status: 'released' })
+      .where(eq(escrowPayments.id, escrow.id))
+
+    await db.insert(transactions).values({
+      id: randomUUID(),
+      code: `TRX-${escrow.code.replace('ESC-', '')}`,
+      userId: order.creatorId,
+      orderId,
+      orderCode: order.code,
+      label: `รับเงินค่างวดที่ ${payload.stage} ${order.title}`,
+      amount: escrow.amount,
+      status: 'success',
+    })
+  }
 
   if (isFinal) {
     await db

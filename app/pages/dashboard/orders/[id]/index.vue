@@ -125,6 +125,14 @@ useHead(() => ({ title: `คำสั่งจ้าง ${order.value.code} — 
           <span class="material-symbols-outlined text-title-md" aria-hidden="true">space_dashboard</span>
           <span>เปิดพื้นที่ทำงาน</span>
         </NuxtLink>
+        <NuxtLink
+          v-if="order.status === 'in_progress' && order.viewerRole === 'client'"
+          :to="`/dashboard/orders/${order.id}/checkout`"
+          class="inline-flex items-center gap-1.5 rounded border border-primary bg-surface-container-low px-4 py-2 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
+          <span>ชำระเงินมัดจำ</span>
+        </NuxtLink>
       </div>
     </div>
 
