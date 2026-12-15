@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { categories, serviceCategories } from '~/data/mock'
+import type { CategoryListResponse } from '#shared/types/category'
 
 definePageMeta({ middleware: 'auth' })
 
 useHead({ title: 'เพิ่มผลงานและแพ็กเกจบริการ — PfoBoard' })
 
 const { user } = useAuth()
+
+const { data: categoriesData, error: categoriesError } = await useFetch<CategoryListResponse>(
+  '/api/categories',
+)
+const categories = computed(() => categoriesData.value?.categories ?? [])
+const serviceCategories = computed(() => categories.value.filter((item) => item.id !== 'all'))
 
 const galleryOptions = [
   { src: '/images/work-brand-coffee.svg', label: 'แบรนด์กาแฟ' },
@@ -20,12 +26,22 @@ const galleryOptions = [
 
 const form = reactive({
   title: '',
-  category: serviceCategories[0]?.id ?? 'branding',
+  category: '',
   description: '',
   tags: '',
   coverImage: galleryOptions[0]!.src,
   startingPrice: 3500,
 })
+
+watch(
+  serviceCategories,
+  (list) => {
+    if (!form.category && list[0]) {
+      form.category = list[0].id
+    }
+  },
+  { immediate: true },
+)
 
 const submitting = ref(false)
 const errorMessage = ref('')
@@ -34,7 +50,7 @@ const notice = ref('')
 const isCreator = computed(() => user.value?.role === 'creator')
 
 const categoryLabel = computed(
-  () => categories.find((item) => item.id === form.category)?.label ?? 'บริการสร้างสรรค์',
+  () => categories.value.find((item) => item.id === form.category)?.label ?? 'บริการสร้างสรรค์',
 )
 
 const tagsPreview = computed(() =>
@@ -50,6 +66,7 @@ const priceLabel = computed(() =>
 )
 
 function validate(): string | null {
+  if (!form.category) return 'กรุณาเลือกหมวดหมู่บริการที่เปิดใช้งาน'
   if (form.title.trim().length < 3) return 'กรุณากรอกชื่อผลงานอย่างน้อย 3 ตัวอักษร'
   if (form.description.trim().length < 10) return 'กรุณากรอกรายละเอียดอย่างน้อย 10 ตัวอักษร'
   if (!form.tags.trim()) return 'กรุณากรอกแท็กสไตล์งานอย่างน้อย 1 แท็ก'
@@ -178,6 +195,12 @@ async function submit(published: boolean) {
                 {{ category.label }}
               </option>
             </select>
+            <p v-if="categoriesError" role="alert" class="font-body text-label-sm text-error">
+              โหลดรายการหมวดหมู่ไม่สำเร็จ กรุณารีเฟรชหน้านี้ใหม่อีกครั้ง
+            </p>
+            <p v-else-if="!serviceCategories.length" class="font-body text-label-sm text-on-surface-variant">
+              ยังไม่มีหมวดหมู่ที่เปิดใช้งานในระบบ
+            </p>
           </div>
         </div>
 

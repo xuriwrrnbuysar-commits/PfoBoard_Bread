@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import type { CategoryListResponse, CategoryOption } from '#shared/types/category'
 import type { CreatorListItem } from '#shared/types/creator'
 import type { PortfolioListItem } from '#shared/types/portfolio'
-import { categories, mockCreatorList, mockPortfolioList } from '~/data/mock'
 
 useHead({
   title: 'ค้นหาผลงานและครีเอเตอร์ — PfoBoard',
@@ -9,6 +9,9 @@ useHead({
 
 const route = useRoute()
 const { user } = useAuth()
+
+const { data: categoriesData } = await useFetch<CategoryListResponse>('/api/categories')
+const categories = computed<CategoryOption[]>(() => categoriesData.value?.categories ?? [])
 
 const searchInput = ref('')
 const activeTab = ref<'works' | 'creators'>('works')
@@ -19,7 +22,7 @@ const queryString = (key: string) =>
 const searchQuery = computed(() => queryString('q').trim())
 const activeCategory = computed(() => {
   const value = queryString('category')
-  return categories.some((category) => category.id === value) ? value : ''
+  return categories.value.some((category) => category.id === value) ? value : ''
 })
 const priceRange = computed(() => queryString('price'))
 const availableOnly = computed(() => queryString('available') === 'true')
@@ -66,20 +69,7 @@ const { data: worksData, pending: worksPending, error: worksError, refresh: refr
       if (range.minPrice !== undefined) query.minPrice = range.minPrice
       if (range.maxPrice !== undefined) query.maxPrice = range.maxPrice
 
-      try {
-        return await $fetch<{ portfolios: PortfolioListItem[] }>('/api/portfolios', { query })
-      } catch {
-        return {
-          portfolios: mockPortfolioList({
-            q: searchQuery.value,
-            category: activeCategory.value,
-            minPrice: range.minPrice,
-            maxPrice: range.maxPrice,
-            available: availableOnly.value,
-            limit: 24,
-          }),
-        }
-      }
+      return await $fetch<{ portfolios: PortfolioListItem[] }>('/api/portfolios', { query })
     },
     { watch: [searchQuery, activeCategory, priceRange, availableOnly] },
   )
@@ -92,17 +82,7 @@ const { data: creatorsData, pending: creatorsPending, error: creatorsError, refr
       if (searchQuery.value) query.q = searchQuery.value
       if (availableOnly.value) query.available = 'true'
 
-      try {
-        return await $fetch<{ creators: CreatorListItem[] }>('/api/creators', { query })
-      } catch {
-        return {
-          creators: mockCreatorList({
-            q: searchQuery.value,
-            available: availableOnly.value,
-            limit: 24,
-          }),
-        }
-      }
+      return await $fetch<{ creators: CreatorListItem[] }>('/api/creators', { query })
     },
     { watch: [searchQuery, availableOnly] },
   )
@@ -163,7 +143,8 @@ function refreshActive() {
   return activeTab.value === 'works' ? refreshWorks() : refreshCreators()
 }
 
-const categoryLabel = (id: string) => categories.find((category) => category.id === id)?.label ?? id
+const categoryLabel = (id: string) =>
+  categories.value.find((category) => category.id === id)?.label ?? id
 </script>
 
 <template>
@@ -214,6 +195,7 @@ const categoryLabel = (id: string) => categories.find((category) => category.id 
             <span class="font-label text-label-md text-on-surface">หมวดหมู่งาน</span>
             <label
               v-for="category in categories.filter((item) => item.id !== 'all')"
+
               :key="category.id"
               class="flex items-center gap-2 font-body text-body-md text-on-surface"
             >
