@@ -127,11 +127,13 @@ export default defineEventHandler(async (event): Promise<WorkspaceResponse> => {
   }
 
   const priceStages = buildOrderStages(order.totalStages, order.budget, order.durationDays)
+  const orderStatus = order.status
+  const orderStage = order.stage
 
   function statusFor(position: number): WorkspaceStageStatus {
-    if (order.status === 'completed') return 'completed'
-    if (position < order.stage) return 'completed'
-    if (position === order.stage) return 'active'
+    if (orderStatus === 'completed') return 'completed'
+    if (position < orderStage) return 'completed'
+    if (position === orderStage) return 'active'
     return 'pending'
   }
 
