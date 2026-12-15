@@ -7,6 +7,7 @@ import {
   collections,
   conversationReads,
   creatorProfiles,
+  escrowPayments,
   jobRequests,
   messages,
   notifications,
@@ -726,6 +727,28 @@ export async function seedMessages(): Promise<number> {
   return 5
 }
 
+/** สร้างประวัติการชำระเงินมัดจำตัวอย่าง */
+export async function seedEscrowPayments(): Promise<number> {
+  const now = Date.now()
+  await db
+    .insert(escrowPayments)
+    .values({
+      id: 'demo-escrow-1',
+      code: 'ESC-2026-0101',
+      orderId: 'demo-job-3',
+      stage: 1,
+      amount: 4080,
+      fee: 122,
+      total: 4202,
+      method: 'promptpay',
+      status: 'released',
+      paidAt: new Date(now - 4 * 24 * 60 * 60 * 1000),
+    })
+    .onConflictDoNothing()
+
+  return 1
+}
+
 export function ensureDemoData(): Promise<void> {
   ensurePromise ??= (async () => {
     const [userCount] = await db.select({ value: count() }).from(users)
@@ -736,6 +759,7 @@ export function ensureDemoData(): Promise<void> {
     const [transactionCount] = await db.select({ value: count() }).from(transactions)
     const [collectionCount] = await db.select({ value: count() }).from(collections)
     const [messageCount] = await db.select({ value: count() }).from(messages)
+    const [escrowCount] = await db.select({ value: count() }).from(escrowPayments)
 
     if (Number(userCount?.value ?? 0) === 0) {
       await seedDemoUsers()
@@ -766,6 +790,10 @@ export function ensureDemoData(): Promise<void> {
 
     if (Number(messageCount?.value ?? 0) === 0) {
       await seedMessages()
+    }
+
+    if (Number(escrowCount?.value ?? 0) === 0) {
+      await seedEscrowPayments()
     }
   })().catch((error: unknown) => {
     ensurePromise = null

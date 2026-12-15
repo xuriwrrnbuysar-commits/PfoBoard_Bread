@@ -361,6 +361,13 @@ async function approveStage() {
           </div>
 
           <template v-if="order.status === 'in_progress' && order.viewerRole === 'client'">
+            <NuxtLink
+              :to="`/dashboard/orders/${order.id}/checkout`"
+              class="inline-flex w-full items-center justify-center gap-2 rounded bg-primary px-5 py-2.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary"
+            >
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
+              <span>ชำระเงินมัดจำงวดที่ {{ order.stage }}</span>
+            </NuxtLink>
             <p class="font-body text-label-md text-on-surface-variant">
               ตรวจผลงานในขั้นตอนที่กำลังทำ แล้วกดยืนยันเพื่อเริ่มขั้นตอนถัดไป
             </p>

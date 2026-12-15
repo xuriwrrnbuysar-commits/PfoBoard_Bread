@@ -250,6 +250,22 @@ CREATE TABLE IF NOT EXISTS conversation_reads (
   last_read_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS conversation_reads_unique_idx ON conversation_reads (order_id, user_id);
+
+CREATE TABLE IF NOT EXISTS escrow_payments (
+  id TEXT PRIMARY KEY NOT NULL,
+  code TEXT NOT NULL,
+  order_id TEXT NOT NULL REFERENCES job_requests(id) ON DELETE CASCADE,
+  stage INTEGER NOT NULL,
+  amount INTEGER NOT NULL,
+  fee INTEGER NOT NULL DEFAULT 0,
+  total INTEGER NOT NULL,
+  method TEXT NOT NULL DEFAULT 'promptpay',
+  status TEXT NOT NULL DEFAULT 'pending',
+  paid_at INTEGER,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS escrow_payments_code_unique ON escrow_payments (code);
+CREATE UNIQUE INDEX IF NOT EXISTS escrow_payments_order_stage_unique ON escrow_payments (order_id, stage);
 `
 
 export { getDatabasePath }
