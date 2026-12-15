@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { MockCreator } from '#shared/mock'
+import type { CreatorListItem } from '#shared/types/creator'
 
-defineProps<{ creator: MockCreator }>()
+defineProps<{ creator: CreatorListItem; badge?: string }>()
 
 const priceFormatter = new Intl.NumberFormat('th-TH')
 </script>
@@ -13,6 +13,7 @@ const priceFormatter = new Intl.NumberFormat('th-TH')
     <header class="flex items-center gap-3">
       <UserAvatar :name="creator.name" :src="creator.avatarUrl" size="lg" />
       <div class="min-w-0 flex-1">
+        <p v-if="badge" class="truncate font-label text-label-sm text-primary">{{ badge }}</p>
         <h3 class="truncate font-title text-title-md text-on-surface">{{ creator.name }}</h3>
         <p class="truncate font-body text-body-md text-on-surface-variant">{{ creator.specialties }}</p>
       </div>

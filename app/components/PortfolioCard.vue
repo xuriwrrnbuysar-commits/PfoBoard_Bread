@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PortfolioListItem } from '#shared/types/portfolio'
 
-defineProps<{ portfolio: PortfolioListItem }>()
+defineProps<{ portfolio: PortfolioListItem; badge?: string }>()
 </script>
 
 <template>
@@ -34,6 +34,12 @@ defineProps<{ portfolio: PortfolioListItem }>()
 
       <div class="flex flex-1 flex-col justify-between gap-3 p-4">
         <header class="flex flex-col gap-1">
+          <span
+            v-if="badge"
+            class="w-fit rounded-full bg-accent-container px-2.5 py-0.5 font-label text-label-sm text-on-accent-container"
+          >
+            {{ badge }}
+          </span>
           <h3 class="font-title text-title-md text-on-surface transition-colors group-hover:text-primary">
             {{ portfolio.title }}
           </h3>
