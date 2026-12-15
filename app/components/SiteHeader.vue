@@ -60,8 +60,9 @@ async function handleLogout() {
             ครีเอเตอร์มาแรง
           </NuxtLink>
           <NuxtLink
-            to="/#about"
-            class="py-1 font-label text-label-md text-on-surface-variant transition-colors duration-state-change hover:text-primary"
+            to="/about"
+            class="py-1 font-label text-label-md transition-colors duration-state-change"
+            :class="route.path === '/about' ? 'text-primary' : 'text-on-surface-variant hover:text-primary'"
           >
             เกี่ยวกับเรา
           </NuxtLink>

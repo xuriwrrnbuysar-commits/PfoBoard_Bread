@@ -10,8 +10,11 @@
         </div>
 
         <nav aria-label="ลิงก์ส่วนท้าย" class="flex flex-wrap items-center gap-6">
-          <NuxtLink to="/#about" class="font-label text-label-md text-on-surface-variant transition-colors hover:text-primary">
+          <NuxtLink to="/about" class="font-label text-label-md text-on-surface-variant transition-colors hover:text-primary">
             เกี่ยวกับเรา
+          </NuxtLink>
+          <NuxtLink to="/about#help" class="font-label text-label-md text-on-surface-variant transition-colors hover:text-primary">
+            ช่วยเหลือ
           </NuxtLink>
           <NuxtLink to="/#discover" class="font-label text-label-md text-on-surface-variant transition-colors hover:text-primary">
             ค้นพบผลงาน
@@ -29,7 +32,10 @@
         <p class="font-body text-label-sm text-on-surface-variant">
           © {{ year }} PfoBoard · พื้นที่สร้างสรรค์ของครีเอเตอร์ไทย
         </p>
-        <p class="font-body text-label-sm text-on-surface-variant">ข้อกำหนด · ความเป็นส่วนตัว · ช่วยเหลือ</p>
+        <p class="font-body text-label-sm text-on-surface-variant">
+          ข้อกำหนดการใช้งาน · ความเป็นส่วนตัว ·
+          <NuxtLink to="/about#help" class="transition-colors hover:text-primary">ช่วยเหลือ</NuxtLink>
+        </p>
       </div>
     </div>
   </footer>
