@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
+import { and, eq } from 'drizzle-orm'
 import { createError } from 'h3'
 import { z } from 'zod'
-import { mockCategories } from '#shared/mock'
 import { db } from '../../database/client'
 import { ensureDemoData } from '../../database/seed'
 import {
+  categories,
   portfolios,
   servicePackages,
   services,
@@ -13,17 +14,17 @@ import { buildServicePackages } from '../../utils/service-packages'
 import { requireUser } from '../../utils/session'
 import { readBodyOrThrow } from '../../utils/validation'
 
-const categoryIds = mockCategories
-  .filter((category) => category.id !== 'all')
-  .map((category) => category.id) as [string, ...string[]]
-
 const createPortfolioSchema = z.object({
   title: z
     .string({ error: 'กรุณากรอกชื่อผลงาน' })
     .trim()
     .min(3, 'ชื่อผลงานต้องมีอย่างน้อย 3 ตัวอักษร')
     .max(120, 'ชื่อผลงานต้องไม่เกิน 120 ตัวอักษร'),
-  category: z.enum(categoryIds, { error: 'กรุณาเลือกหมวดหมู่บริการ' }),
+  category: z
+    .string({ error: 'กรุณาเลือกหมวดหมู่บริการ' })
+    .trim()
+    .min(1, 'กรุณาเลือกหมวดหมู่บริการ')
+    .max(60, 'รหัสหมวดหมู่ไม่ถูกต้อง'),
   description: z
     .string({ error: 'กรุณากรอกรายละเอียดผลงาน' })
     .trim()
@@ -64,6 +65,20 @@ export default defineEventHandler(async (event) => {
   }
 
   const body = await readBodyOrThrow(event, createPortfolioSchema)
+
+  const [category] = await db
+    .select({ id: categories.id })
+    .from(categories)
+    .where(and(eq(categories.id, body.category), eq(categories.active, true)))
+    .limit(1)
+
+  if (!category) {
+    throw createError({
+      statusCode: 422,
+      statusMessage: 'กรุณาเลือกหมวดหมู่บริการที่เปิดใช้งาน',
+    })
+  }
+
   const id = randomUUID()
   const isActive = body.published
 

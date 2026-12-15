@@ -1,23 +1,20 @@
 import { and, asc, avg, count, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { HomeResponse, HomeFeaturedCreator, HomeFeaturedPortfolio } from '#shared/types/home'
-import { mockCategories } from '#shared/mock'
 import { db } from '../database/client'
 import { ensureDemoData } from '../database/seed'
 import {
-  categories,
   creatorProfiles,
   featuredItems,
   portfolios,
   siteBanners,
   users,
 } from '../database/schema'
-
-const DEFAULT_CATEGORY_IMAGE = '/images/hero-studio.svg'
+import { listPublicCategories } from '../utils/categories'
 
 export default defineEventHandler(async (): Promise<HomeResponse> => {
   await ensureDemoData()
 
-  const [bannerRows, categoryRows, featuredRows, [creatorCount], [portfolioCount], [ratingRow]] =
+  const [bannerRows, publicCategories, featuredRows, [creatorCount], [portfolioCount], [ratingRow]] =
     await Promise.all([
       db
         .select({
@@ -31,14 +28,7 @@ export default defineEventHandler(async (): Promise<HomeResponse> => {
         .where(eq(siteBanners.status, 'published'))
         .orderBy(asc(siteBanners.sortOrder), desc(siteBanners.updatedAt))
         .limit(6),
-      db
-        .select({
-          id: categories.id,
-          name: categories.name,
-        })
-        .from(categories)
-        .where(eq(categories.active, true))
-        .orderBy(asc(categories.sortOrder), asc(categories.name)),
+      listPublicCategories(),
       db
         .select({
           id: featuredItems.id,
@@ -138,29 +128,9 @@ export default defineEventHandler(async (): Promise<HomeResponse> => {
     })
   }
 
-  const fallbackCategoryImage = mockCategories.find((item) => item.id !== 'all')?.image ?? DEFAULT_CATEGORY_IMAGE
-  const categoryById = new Map(mockCategories.map((item) => [item.id, item]))
-  const allCategory = categoryById.get('all')!
-
   return {
     banners: bannerRows,
-    categories: [
-      {
-        id: 'all',
-        label: allCategory.label,
-        icon: allCategory.icon,
-        image: allCategory.image,
-      },
-      ...categoryRows.map((row) => {
-        const preset = categoryById.get(row.id)
-        return {
-          id: row.id,
-          label: row.name,
-          icon: preset?.icon ?? 'category',
-          image: preset?.image ?? fallbackCategoryImage,
-        }
-      }),
-    ],
+    categories: publicCategories,
     featuredCreators,
     featuredPortfolios,
     stats: {
