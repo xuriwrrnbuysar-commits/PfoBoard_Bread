@@ -266,6 +266,28 @@ CREATE TABLE IF NOT EXISTS escrow_payments (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS escrow_payments_code_unique ON escrow_payments (code);
 CREATE UNIQUE INDEX IF NOT EXISTS escrow_payments_order_stage_unique ON escrow_payments (order_id, stage);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id TEXT PRIMARY KEY NOT NULL,
+  reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  target_type TEXT NOT NULL,
+  target_ref TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS reports_reporter_id_idx ON reports (reporter_id);
+CREATE INDEX IF NOT EXISTS reports_status_idx ON reports (status);
+
+CREATE TABLE IF NOT EXISTS user_blocks (
+  id TEXT PRIMARY KEY NOT NULL,
+  blocker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  blocked_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS user_blocks_unique_idx ON user_blocks (blocker_id, blocked_user_id);
+CREATE INDEX IF NOT EXISTS user_blocks_blocker_id_idx ON user_blocks (blocker_id);
 `
 
 export { getDatabasePath }

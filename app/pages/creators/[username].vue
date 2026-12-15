@@ -147,6 +147,13 @@ function hire() {
               >
                 จ้างงานจากผลงาน
               </button>
+              <NuxtLink
+                :to="`/dashboard/report?user=${creator.username}`"
+                class="inline-flex items-center justify-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
+                aria-label="รายงานหรือบล็อกผู้ใช้งาน"
+              >
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">flag</span>
+              </NuxtLink>
             </template>
           </div>
         </div>

@@ -14,10 +14,12 @@ import {
   orderStageComments,
   orderStageFiles,
   portfolios,
+  reports,
   servicePackages,
   serviceReviews,
   services,
   transactions,
+  userBlocks,
   users,
   type NewPortfolioRow,
 } from './schema'
@@ -749,6 +751,62 @@ export async function seedEscrowPayments(): Promise<number> {
   return 1
 }
 
+/** สร้างรายงานและรายการบล็อกตัวอย่าง */
+export async function seedReportsAndBlocks(): Promise<number> {
+  const clientId = await findUserIdByUsername('demo_client')
+  const creatorId = await findUserIdByUsername('demo_creator')
+  const blockedIds: Array<{ username: string; userId: string | null }> = [
+    { username: 'kittipop_art', userId: await findUserIdByUsername('kittipop_art') },
+    { username: 'thanapat_design', userId: await findUserIdByUsername('thanapat_design') },
+  ]
+
+  if (clientId) {
+    const now = Date.now()
+    const hours = 60 * 60 * 1000
+
+    for (const [index, item] of blockedIds.entries()) {
+      if (!item.userId) continue
+      await db
+        .insert(userBlocks)
+        .values({
+          id: `demo-block-${index + 1}`,
+          blockerId: clientId,
+          blockedUserId: item.userId,
+          createdAt: new Date(now - (index === 0 ? 2 : 5) * 24 * hours),
+        })
+        .onConflictDoNothing()
+    }
+
+    await db
+      .insert(reports)
+      .values([
+        {
+          id: 'demo-report-1',
+          reporterId: clientId,
+          targetType: 'user',
+          targetRef: 'kittipop_art',
+          reason: 'สแปมหรือหลอกลวง',
+          detail: 'ส่งข้อความชักชวนไปทำงานนอกระบบหลายครั้ง',
+          status: 'pending',
+          createdAt: new Date(now - 2 * 24 * hours),
+        },
+        {
+          id: 'demo-report-2',
+          reporterId: creatorId ?? clientId,
+          targetType: 'portfolio',
+          targetRef: 'cafe-brand-identity',
+          reason: 'ละเมิดลิขสิทธิ์ / แอบอ้างผลงาน',
+          detail: 'ผลงานคล้ายกับงานที่เผยแพร่ก่อนหน้า',
+          status: 'reviewing',
+          createdAt: new Date(now - 6 * 24 * hours),
+        },
+      ])
+      .onConflictDoNothing()
+  }
+
+  return 4
+}
+
 export function ensureDemoData(): Promise<void> {
   ensurePromise ??= (async () => {
     const [userCount] = await db.select({ value: count() }).from(users)
@@ -760,6 +818,8 @@ export function ensureDemoData(): Promise<void> {
     const [collectionCount] = await db.select({ value: count() }).from(collections)
     const [messageCount] = await db.select({ value: count() }).from(messages)
     const [escrowCount] = await db.select({ value: count() }).from(escrowPayments)
+    const [reportCount] = await db.select({ value: count() }).from(reports)
+    const [blockCount] = await db.select({ value: count() }).from(userBlocks)
 
     if (Number(userCount?.value ?? 0) === 0) {
       await seedDemoUsers()
@@ -794,6 +854,10 @@ export function ensureDemoData(): Promise<void> {
 
     if (Number(escrowCount?.value ?? 0) === 0) {
       await seedEscrowPayments()
+    }
+
+    if (Number(reportCount?.value ?? 0) === 0 || Number(blockCount?.value ?? 0) === 0) {
+      await seedReportsAndBlocks()
     }
   })().catch((error: unknown) => {
     ensurePromise = null
