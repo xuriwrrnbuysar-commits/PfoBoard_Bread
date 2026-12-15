@@ -1,12 +1,7 @@
 <script setup lang="ts">
-import {
-  categories,
-  categoryLabel,
-  mockCategories,
-  mockCreators,
-  mockPortfolioList,
-  mockPortfolios,
-} from '~/data/mock'
+import type { CreatorListResponse, CreatorListItem } from '#shared/types/creator'
+import type { HomeResponse } from '#shared/types/home'
+import type { PortfolioListItem } from '#shared/types/portfolio'
 
 useHead({
   title: 'PfoBoard — จ้างครีเอเตอร์มืออาชีพ ได้งานไว ตรงเวลา',
@@ -23,39 +18,107 @@ const searchQuery = computed(() =>
   typeof route.query.q === 'string' ? route.query.q.trim() : '',
 )
 
+const { data: homeData, error: homeError } = await useFetch<HomeResponse>('/api/home')
+
+if (homeError.value || !homeData.value) {
+  throw createError({
+    statusCode: homeError.value?.statusCode ?? 500,
+    statusMessage: 'โหลดข้อมูลหน้าแรกไม่สำเร็จ',
+    fatal: true,
+  })
+}
+
+const home = computed(() => homeData.value!)
+const banners = computed(() => home.value.banners)
+const categories = computed(() => home.value.categories)
+const featuredCreators = computed(() => home.value.featuredCreators)
+const featuredPortfolios = computed(() => home.value.featuredPortfolios)
+
 watch(
-  () => route.query.category,
-  (value) => {
+  [() => route.query.category, categories],
+  ([value, list]) => {
     const category = typeof value === 'string' ? value : 'all'
-    activeCategory.value = mockCategories.some((item) => item.id === category) ? category : 'all'
+    activeCategory.value = list.some((item) => item.id === category) ? category : 'all'
   },
   { immediate: true },
 )
 
-const visiblePortfolios = computed(() => {
-  const list = mockPortfolioList({
+const portfolioQuery = computed(() => {
+  const query: Record<string, string | number> = {
     q: searchQuery.value,
-    category: activeCategory.value === 'all' ? '' : activeCategory.value,
-    available: sortBy.value === 'available' ? true : undefined,
+    sort: sortBy.value === 'available' ? 'popular' : sortBy.value,
     limit: 24,
-  })
-
-  if (sortBy.value === 'newest') {
-    list.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
   }
 
-  return list
+  if (activeCategory.value !== 'all') query.category = activeCategory.value
+  if (sortBy.value === 'available') query.available = 'true'
+
+  return query
 })
 
-const activeCategoryLabel = computed(() =>
-  activeCategory.value === 'all' ? 'ทั้งหมด' : categoryLabel(activeCategory.value),
+const {
+  data: portfolioData,
+  error: portfolioError,
+  refresh: refreshPortfolios,
+} = await useFetch<{ portfolios: PortfolioListItem[] }>('/api/portfolios', {
+  query: portfolioQuery,
+})
+
+const visiblePortfolios = computed(() => portfolioData.value?.portfolios ?? [])
+
+const {
+  data: creatorData,
+  error: creatorError,
+  refresh: refreshCreators,
+} = await useFetch<CreatorListResponse>('/api/creators', {
+  query: { limit: 12 },
+})
+
+const visibleCreators = computed<Array<{ creator: CreatorListItem; badge?: string }>>(() => {
+  const featured = featuredCreators.value
+  const featuredIds = new Set(featured.map((item) => item.id))
+  const rest = (creatorData.value?.creators ?? []).filter((item) => !featuredIds.has(item.id))
+
+  return [
+    ...featured.map((item) => ({
+      creator: item,
+      badge: item.label || 'ครีเอเตอร์แนะนำ',
+    })),
+    ...rest.map((creator) => ({ creator })),
+  ].slice(0, 6)
+})
+
+const activeCategoryLabel = computed(
+  () => categories.value.find((item) => item.id === activeCategory.value)?.label ?? 'ทั้งหมด',
 )
 
+const numberFormatter = new Intl.NumberFormat('th-TH')
 const stats = computed(() => [
-  { value: `${mockCreators.length}+`, label: 'ครีเอเตอร์พร้อมงาน' },
-  { value: `${mockPortfolios.length}+`, label: 'ผลงานคัดสรร' },
-  { value: '4.8', label: 'คะแนนเฉลี่ยจากผู้ว่าจ้าง' },
+  { value: numberFormatter.format(home.value.stats.creators), label: 'ครีเอเตอร์พร้อมงาน' },
+  { value: numberFormatter.format(home.value.stats.portfolios), label: 'ผลงานคัดสรร' },
+  { value: home.value.stats.averageRating.toFixed(1), label: 'คะแนนเฉลี่ยจากผู้ว่าจ้าง' },
 ])
+
+const bannerIndex = ref(0)
+const activeBanner = computed(() => banners.value[bannerIndex.value] ?? null)
+
+watch(banners, (list) => {
+  if (bannerIndex.value >= list.length) bannerIndex.value = 0
+})
+
+function stepBanner(step: number) {
+  const total = banners.value.length
+  if (!total) return
+  bannerIndex.value = (bannerIndex.value + step + total) % total
+}
+
+function goBanner(index: number) {
+  bannerIndex.value = index
+}
+
+const topCreator = computed<CreatorListItem | null>(
+  () => featuredCreators.value[0] ?? creatorData.value?.creators?.[0] ?? null,
+)
 
 async function submitSearch() {
   const value = searchTerm.value.trim()
@@ -156,13 +219,13 @@ function resetFilters() {
             </div>
             <div class="flex items-center justify-between gap-3 p-4">
               <div class="flex min-w-0 items-center gap-3">
-                <UserAvatar :name="mockCreators[0]?.name ?? 'PfoBoard'" size="md" />
+                <UserAvatar :name="topCreator?.name ?? 'PfoBoard'" :src="topCreator?.avatarUrl" size="md" />
                 <div class="min-w-0">
                   <p class="truncate font-title text-title-md text-on-surface">
-                    {{ mockCreators[0]?.name ?? 'ครีเอเตอร์ PfoBoard' }}
+                    {{ topCreator?.name ?? 'ครีเอเตอร์ PfoBoard' }}
                   </p>
                   <p class="truncate font-body text-body-md text-on-surface-variant">
-                    {{ mockCreators[0]?.specialties ?? 'พร้อมรับงานออกแบบ' }}
+                    {{ topCreator?.specialties ?? 'พร้อมรับงานออกแบบ' }}
                   </p>
                 </div>
               </div>
@@ -183,6 +246,100 @@ function resetFilters() {
             </div>
           </dl>
         </div>
+      </div>
+    </section>
+
+    <!-- Published announcement banners -->
+    <section v-if="activeBanner" aria-label="ประกาศจากทีมงาน" class="border-b border-outline-variant bg-surface-container-lowest">
+      <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div class="relative overflow-hidden rounded-md border border-outline-variant shadow-sm">
+          <img
+            :src="activeBanner.imageUrl"
+            :alt="activeBanner.title"
+            class="aspect-[16/6] min-h-48 w-full object-cover"
+          >
+          <div class="absolute inset-0 bg-linear-to-r from-on-surface/95 via-on-surface/75 to-on-surface/20" />
+          <div class="absolute inset-0 flex flex-col justify-end gap-2 p-5 sm:p-7">
+            <span class="w-fit rounded-full bg-accent px-2.5 py-0.5 font-label text-label-sm text-on-accent">
+              ประกาศจากทีมงาน
+            </span>
+            <h2 class="max-w-2xl text-balance font-headline text-headline-md text-surface-container-lowest">
+              {{ activeBanner.title }}
+            </h2>
+            <p v-if="activeBanner.subtitle" class="max-w-xl font-body text-body-md text-surface-container-lowest/90">
+              {{ activeBanner.subtitle }}
+            </p>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <NuxtLink
+                v-if="activeBanner.linkUrl"
+                :to="activeBanner.linkUrl"
+                class="inline-flex items-center justify-center rounded-[6px] bg-primary px-5 py-2 font-label text-label-md text-on-primary transition-colors hover:bg-secondary"
+              >
+                ดูรายละเอียด
+              </NuxtLink>
+
+              <div v-if="banners.length > 1" class="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="ประกาศก่อนหน้า"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-surface-container-lowest/50 text-surface-container-lowest transition-colors hover:bg-surface-container-lowest/20"
+                  @click="stepBanner(-1)"
+                >
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+                </button>
+                <button
+                  v-for="(banner, index) in banners"
+                  :key="banner.id"
+                  type="button"
+                  :aria-label="`ไปยังประกาศลำดับที่ ${index + 1}`"
+                  :aria-current="bannerIndex === index ? 'true' : undefined"
+                  class="h-2 rounded-full transition-all"
+                  :class="bannerIndex === index ? 'w-5 bg-accent' : 'w-2 bg-surface-container-lowest/50'"
+                  @click="goBanner(index)"
+                />
+                <button
+                  type="button"
+                  aria-label="ประกาศถัดไป"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-surface-container-lowest/50 text-surface-container-lowest transition-colors hover:bg-surface-container-lowest/20"
+                  @click="stepBanner(1)"
+                >
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured works -->
+    <section
+      v-if="featuredPortfolios.length"
+      aria-label="ผลงานแนะนำโดยทีมงาน"
+      class="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-8 sm:px-6 lg:px-8"
+    >
+      <div class="flex flex-wrap items-end justify-between gap-3 border-b border-outline-variant pb-4">
+        <div>
+          <h2 class="font-headline text-headline-md text-on-surface">ผลงานแนะนำโดยทีมงาน</h2>
+          <p class="font-body text-body-md text-on-surface-variant">
+            ผลงานคัดสรรจากครีเอเตอร์ที่ทีมงานเลือกมาให้ชมก่อนใคร
+          </p>
+        </div>
+        <NuxtLink
+          to="/search"
+          class="font-label text-label-md text-primary transition-colors hover:text-secondary hover:underline"
+        >
+          ดูผลงานทั้งหมด
+        </NuxtLink>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <PortfolioCard
+          v-for="portfolio in featuredPortfolios"
+          :key="portfolio.featuredId"
+          :portfolio="portfolio"
+          :badge="portfolio.label || 'ผลงานแนะนำ'"
+        />
       </div>
     </section>
 
@@ -252,7 +409,22 @@ function resetFilters() {
         พบ {{ visiblePortfolios.length }} ผลงานในหมวด {{ activeCategoryLabel }}
       </p>
 
-      <div v-if="visiblePortfolios.length" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        v-if="portfolioError"
+        role="alert"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-error/40 bg-error-container px-4 py-3"
+      >
+        <p class="font-body text-body-md text-on-error-container">โหลดรายการผลงานไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</p>
+        <button
+          type="button"
+          class="rounded border border-error px-4 py-1.5 font-label text-label-md text-error transition-colors hover:bg-error/10"
+          @click="refreshPortfolios()"
+        >
+          ลองใหม่
+        </button>
+      </div>
+
+      <div v-else-if="visiblePortfolios.length" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <PortfolioCard
           v-for="portfolio in visiblePortfolios"
           :key="portfolio.id"
@@ -296,8 +468,35 @@ function resetFilters() {
         </NuxtLink>
       </div>
 
-      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <CreatorCard v-for="creator in mockCreators" :key="creator.id" :creator="creator" />
+      <div
+        v-if="creatorError"
+        role="alert"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-error/40 bg-error-container px-4 py-3"
+      >
+        <p class="font-body text-body-md text-on-error-container">โหลดรายชื่อครีเอเตอร์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</p>
+        <button
+          type="button"
+          class="rounded border border-error px-4 py-1.5 font-label text-label-md text-error transition-colors hover:bg-error/10"
+          @click="refreshCreators()"
+        >
+          ลองใหม่
+        </button>
+      </div>
+
+      <div v-else class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <CreatorCard
+          v-for="entry in visibleCreators"
+          :key="entry.creator.id"
+          :creator="entry.creator"
+          :badge="entry.badge"
+        />
+      </div>
+
+      <div
+        v-if="!creatorError && !visibleCreators.length"
+        class="rounded-md border border-dashed border-outline bg-surface-container-low px-6 py-10 text-center"
+      >
+        <p class="font-body text-body-md text-on-surface-variant">ยังไม่มีครีเอเตอร์ที่พร้อมรับงานในขณะนี้</p>
       </div>
 
       <div
