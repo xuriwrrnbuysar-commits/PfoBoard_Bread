@@ -471,3 +471,55 @@ export const escrowPayments = sqliteTable(
 )
 
 export type EscrowPaymentRow = typeof escrowPayments.$inferSelect
+
+export const reports = sqliteTable(
+  'reports',
+  {
+    id: text('id').primaryKey(),
+    reporterId: text('reporter_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    targetType: text('target_type', {
+      enum: ['user', 'portfolio', 'service', 'message'],
+    }).notNull(),
+    targetRef: text('target_ref').notNull().default(''),
+    reason: text('reason').notNull(),
+    detail: text('detail').notNull().default(''),
+    status: text('status', {
+      enum: ['pending', 'reviewing', 'resolved', 'dismissed'],
+    })
+      .notNull()
+      .default('pending'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    index('reports_reporter_id_idx').on(table.reporterId),
+    index('reports_status_idx').on(table.status),
+  ],
+)
+
+export type ReportRow = typeof reports.$inferSelect
+
+export const userBlocks = sqliteTable(
+  'user_blocks',
+  {
+    id: text('id').primaryKey(),
+    blockerId: text('blocker_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    blockedUserId: text('blocked_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    uniqueIndex('user_blocks_unique_idx').on(table.blockerId, table.blockedUserId),
+    index('user_blocks_blocker_id_idx').on(table.blockerId),
+  ],
+)
+
+export type UserBlockRow = typeof userBlocks.$inferSelect
