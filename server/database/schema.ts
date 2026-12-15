@@ -394,3 +394,51 @@ export const orderStageComments = sqliteTable(
 )
 
 export type OrderStageCommentRow = typeof orderStageComments.$inferSelect
+
+export const messages = sqliteTable(
+  'messages',
+  {
+    id: text('id').primaryKey(),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => jobRequests.id, { onDelete: 'cascade' }),
+    senderId: text('sender_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    body: text('body').notNull().default(''),
+    fileName: text('file_name').notNull().default(''),
+    mimeType: text('mime_type').notNull().default(''),
+    sizeBytes: integer('size_bytes').notNull().default(0),
+    dataUrl: text('data_url').notNull().default(''),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    index('messages_order_id_idx').on(table.orderId),
+    index('messages_created_at_idx').on(table.createdAt),
+  ],
+)
+
+export type MessageRow = typeof messages.$inferSelect
+
+export const conversationReads = sqliteTable(
+  'conversation_reads',
+  {
+    id: text('id').primaryKey(),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => jobRequests.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    lastReadAt: integer('last_read_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    uniqueIndex('conversation_reads_unique_idx').on(table.orderId, table.userId),
+  ],
+)
+
+export type ConversationReadRow = typeof conversationReads.$inferSelect
