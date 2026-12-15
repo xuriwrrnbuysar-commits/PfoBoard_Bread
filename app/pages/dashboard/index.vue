@@ -13,9 +13,11 @@ const errorMessage = ref('')
 
 const { data, refresh } = await useFetch<DashboardResponse>('/api/me/dashboard')
 
-const roleLabel = computed(() =>
-  user.value?.role === 'client' ? 'ผู้ว่าจ้าง' : 'ครีเอเตอร์',
-)
+const roleLabel = computed(() => {
+  if (user.value?.role === 'client') return 'ผู้ว่าจ้าง'
+  if (user.value?.role === 'admin') return 'ผู้ดูแลระบบ'
+  return 'ครีเอเตอร์'
+})
 
 const isCreator = computed(() => user.value?.role === 'creator')
 

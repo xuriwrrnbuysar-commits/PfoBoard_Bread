@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { count, eq } from 'drizzle-orm'
-import { mockCreators, mockPortfolios } from '#shared/mock'
+import { mockCategories, mockCreators, mockPortfolios } from '#shared/mock'
 import { db } from './client'
 import {
+  auditLogs,
+  categories,
   collectionItems,
   collections,
   conversationReads,
   creatorProfiles,
   escrowPayments,
+  featuredItems,
   jobRequests,
   messages,
   notifications,
@@ -18,6 +21,8 @@ import {
   servicePackages,
   serviceReviews,
   services,
+  siteBanners,
+  tags,
   transactions,
   userBlocks,
   users,
@@ -30,7 +35,7 @@ interface DemoAccount {
   email: string
   username: string
   password: string
-  role: 'creator' | 'client'
+  role: 'creator' | 'client' | 'admin'
   displayName: string
   bio: string
 }
@@ -56,6 +61,14 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     role: 'client',
     displayName: 'คุณลูกค้าใจดี',
     bio: 'กำลังมองหาครีเอเตอร์สำหรับแบรนด์กาแฟออร์แกนิก',
+  },
+  {
+    email: 'admin@pfoboard.th',
+    username: 'demo_admin',
+    password: 'admin1234',
+    role: 'admin',
+    displayName: 'ทีมดูแลระบบ PfoBoard',
+    bio: 'ผู้ดูแลแพลตฟอร์ม PfoBoard',
   },
 ]
 
@@ -807,9 +820,120 @@ export async function seedReportsAndBlocks(): Promise<number> {
   return 4
 }
 
+/** สร้างข้อมูลตั้งต้นสำหรับหน้าผู้ดูแลระบบ */
+export async function seedAdminContent(): Promise<void> {
+  const adminId = await findUserIdByUsername('demo_admin')
+  const now = Date.now()
+  const hour = 60 * 60 * 1000
+
+  await db
+    .insert(categories)
+    .values(
+      mockCategories
+        .filter((item) => item.id !== 'all')
+        .map((item, index) => ({
+          id: item.id,
+          name: item.label,
+          description: `ผลงานและบริการด้าน${item.label}`,
+          active: true,
+          sortOrder: index + 1,
+        })),
+    )
+    .onConflictDoNothing()
+
+  const tagNames = [...new Set(mockPortfolios.flatMap((item) => item.tags))]
+  await db
+    .insert(tags)
+    .values(
+      tagNames.slice(0, 24).map((name, index) => ({
+        id: `demo-tag-${index + 1}`,
+        name,
+      })),
+    )
+    .onConflictDoNothing()
+
+  await db
+    .insert(siteBanners)
+    .values([
+      {
+        id: 'demo-banner-1',
+        title: 'แคมเปญครีเอเตอร์หน้าใหม่',
+        subtitle: 'ค้นพบผลงานสดใหม่จากครีเอเตอร์ทั่วประเทศ',
+        imageUrl: '/images/hero-studio.svg',
+        linkUrl: '/search',
+        status: 'published',
+        sortOrder: 1,
+        createdAt: new Date(now - 6 * 24 * hour),
+        updatedAt: new Date(now - 2 * 24 * hour),
+      },
+      {
+        id: 'demo-banner-2',
+        title: 'ประกาศอัปเดตระบบบัญชีกลาง',
+        subtitle: 'คุ้มครองการจ่ายเงินทุกงวดอย่างโปร่งใส',
+        imageUrl: '/images/work-brand-coffee.svg',
+        linkUrl: '/about',
+        status: 'draft',
+        sortOrder: 2,
+        createdAt: new Date(now - 3 * 24 * hour),
+        updatedAt: new Date(now - 1 * 24 * hour),
+      },
+    ])
+    .onConflictDoNothing()
+
+  const featuredRows: Array<typeof featuredItems.$inferInsert> = []
+  for (const [index, creator] of mockCreators.slice(0, 2).entries()) {
+    const userId = await findUserIdByUsername(creator.username)
+    if (userId) {
+      featuredRows.push({
+        id: `demo-featured-creator-${index + 1}`,
+        type: 'creator',
+        refId: userId,
+        label: `ตำแหน่ง: ครีเอเตอร์มาแรง #${index + 1}`,
+        pinned: true,
+      })
+    }
+  }
+  for (const [index, portfolio] of mockPortfolios.slice(0, 2).entries()) {
+    featuredRows.push({
+      id: `demo-featured-portfolio-${index + 1}`,
+      type: 'portfolio',
+      refId: portfolio.id,
+      label: `ตำแหน่ง: ผลงานแนะนำ #${index + 1}`,
+      pinned: true,
+    })
+  }
+  if (featuredRows.length) {
+    await db.insert(featuredItems).values(featuredRows).onConflictDoNothing()
+  }
+
+  if (adminId) {
+    await db
+      .insert(auditLogs)
+      .values([
+        {
+          id: 'demo-log-1',
+          adminId,
+          adminName: 'ทีมดูแลระบบ PfoBoard',
+          action: 'ตรวจสอบรายงานผู้ใช้งาน',
+          detail: 'เปิดตรวจสอบรายงาน @kittipop_art (สแปมหรือหลอกลวง)',
+          createdAt: new Date(now - 2 * 24 * hour),
+        },
+        {
+          id: 'demo-log-2',
+          adminId,
+          adminName: 'ทีมดูแลระบบ PfoBoard',
+          action: 'เผยแพร่แบนเนอร์หน้าแรก',
+          detail: 'แคมเปญครีเอเตอร์หน้าใหม่',
+          createdAt: new Date(now - 4 * 24 * hour),
+        },
+      ])
+      .onConflictDoNothing()
+  }
+}
+
 export function ensureDemoData(): Promise<void> {
   ensurePromise ??= (async () => {
-    const [userCount] = await db.select({ value: count() }).from(users)
+    await seedDemoUsers()
     const [portfolioCount] = await db.select({ value: count() }).from(portfolios)
     const [serviceCount] = await db.select({ value: count() }).from(services)
     const [jobCount] = await db.select({ value: count() }).from(jobRequests)
@@ -820,10 +944,12 @@ export function ensureDemoData(): Promise<void> {
     const [escrowCount] = await db.select({ value: count() }).from(escrowPayments)
     const [reportCount] = await db.select({ value: count() }).from(reports)
     const [blockCount] = await db.select({ value: count() }).from(userBlocks)
+    const [categoryCount] = await db.select({ value: count() }).from(categories)
+    const [tagCount] = await db.select({ value: count() }).from(tags)
+    const [bannerCount] = await db.select({ value: count() }).from(siteBanners)
+    const [featuredCount] = await db.select({ value: count() }).from(featuredItems)
+    const [auditLogCount] = await db.select({ value: count() }).from(auditLogs)
 
-    if (Number(userCount?.value ?? 0) === 0) {
-      await seedDemoUsers()
-    }
 
     if (Number(portfolioCount?.value ?? 0) === 0) {
       await seedCreatorProfiles()
@@ -858,6 +984,16 @@ export function ensureDemoData(): Promise<void> {
 
     if (Number(reportCount?.value ?? 0) === 0 || Number(blockCount?.value ?? 0) === 0) {
       await seedReportsAndBlocks()
+    }
+
+    if (
+      Number(categoryCount?.value ?? 0) === 0 ||
+      Number(tagCount?.value ?? 0) === 0 ||
+      Number(bannerCount?.value ?? 0) === 0 ||
+      Number(featuredCount?.value ?? 0) === 0 ||
+      Number(auditLogCount?.value ?? 0) === 0
+    ) {
+      await seedAdminContent()
     }
   })().catch((error: unknown) => {
     ensurePromise = null

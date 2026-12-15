@@ -8,7 +8,7 @@ export const users = sqliteTable(
     username: text('username').notNull(),
     email: text('email').notNull(),
     passwordHash: text('password_hash').notNull(),
-    role: text('role', { enum: ['creator', 'client'] })
+    role: text('role', { enum: ['creator', 'client', 'admin'] })
       .notNull()
       .default('creator'),
     displayName: text('display_name').notNull(),
@@ -523,3 +523,82 @@ export const userBlocks = sqliteTable(
 )
 
 export type UserBlockRow = typeof userBlocks.$inferSelect
+
+export const categories = sqliteTable('categories', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  active: integer('active', { mode: 'boolean' }).notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+})
+
+export type CategoryRow = typeof categories.$inferSelect
+
+export const tags = sqliteTable(
+  'tags',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [uniqueIndex('tags_name_unique').on(table.name)],
+)
+
+export type TagRow = typeof tags.$inferSelect
+
+export const auditLogs = sqliteTable(
+  'audit_logs',
+  {
+    id: text('id').primaryKey(),
+    adminId: text('admin_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    adminName: text('admin_name').notNull().default(''),
+    action: text('action').notNull(),
+    detail: text('detail').notNull().default(''),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('audit_logs_created_at_idx').on(table.createdAt)],
+)
+
+export type AuditLogRow = typeof auditLogs.$inferSelect
+
+export const siteBanners = sqliteTable('site_banners', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  subtitle: text('subtitle').notNull().default(''),
+  imageUrl: text('image_url').notNull(),
+  linkUrl: text('link_url').notNull().default(''),
+  status: text('status', { enum: ['draft', 'published'] })
+    .notNull()
+    .default('draft'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+})
+
+export type SiteBannerRow = typeof siteBanners.$inferSelect
+
+export const featuredItems = sqliteTable('featured_items', {
+  id: text('id').primaryKey(),
+  type: text('type', { enum: ['creator', 'portfolio'] }).notNull(),
+  refId: text('ref_id').notNull(),
+  label: text('label').notNull().default(''),
+  pinned: integer('pinned', { mode: 'boolean' }).notNull().default(true),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+})
+
+export type FeaturedItemRow = typeof featuredItems.$inferSelect

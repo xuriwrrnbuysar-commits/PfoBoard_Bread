@@ -1,4 +1,4 @@
-export type UserRole = 'creator' | 'client'
+export type UserRole = 'creator' | 'client' | 'admin'
 
 /** User shape that is safe to expose to the browser (no password hash). */
 export interface AuthUser {
