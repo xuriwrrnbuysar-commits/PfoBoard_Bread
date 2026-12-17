@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { count, eq } from 'drizzle-orm'
+import { count, eq, inArray } from 'drizzle-orm'
 import { mockCategories, mockCreators, mockPortfolios } from '#shared/mock'
 import { db } from './client'
 import {
@@ -841,7 +841,25 @@ export async function seedAdminContent(): Promise<void> {
     )
     .onConflictDoNothing()
 
-  const tagNames = [...new Set(mockPortfolios.flatMap((item) => item.tags))]
+  // ซ่อมแท็กตัวอย่างรุ่นเก่าที่เคยบันทึกทั้งข้อความรวมเป็นแท็กเดียว
+  const existingTags = await db.select({ id: tags.id, name: tags.name }).from(tags)
+  const malformedDemoTagIds = existingTags
+    .filter((row) => row.id.startsWith('demo-tag-') && row.name.includes('•'))
+    .map((row) => row.id)
+  if (malformedDemoTagIds.length) {
+    await db.delete(tags).where(inArray(tags.id, malformedDemoTagIds))
+  }
+
+  const tagNames = [
+    ...new Set(
+      mockPortfolios.flatMap((item) =>
+        item.tags
+          .split('•')
+          .map((tag) => tag.trim())
+          .filter(Boolean),
+      ),
+    ),
+  ]
   await db
     .insert(tags)
     .values(
@@ -945,7 +963,10 @@ export function ensureDemoData(): Promise<void> {
     const [reportCount] = await db.select({ value: count() }).from(reports)
     const [blockCount] = await db.select({ value: count() }).from(userBlocks)
     const [categoryCount] = await db.select({ value: count() }).from(categories)
-    const [tagCount] = await db.select({ value: count() }).from(tags)
+    const tagRows = await db.select({ id: tags.id, name: tags.name }).from(tags)
+    const hasMalformedDemoTags = tagRows.some(
+      (row) => row.id.startsWith('demo-tag-') && row.name.includes('•'),
+    )
     const [bannerCount] = await db.select({ value: count() }).from(siteBanners)
     const [featuredCount] = await db.select({ value: count() }).from(featuredItems)
     const [auditLogCount] = await db.select({ value: count() }).from(auditLogs)
@@ -988,7 +1009,8 @@ export function ensureDemoData(): Promise<void> {
 
     if (
       Number(categoryCount?.value ?? 0) === 0 ||
-      Number(tagCount?.value ?? 0) === 0 ||
+      tagRows.length === 0 ||
+      hasMalformedDemoTags ||
       Number(bannerCount?.value ?? 0) === 0 ||
       Number(featuredCount?.value ?? 0) === 0 ||
       Number(auditLogCount?.value ?? 0) === 0
