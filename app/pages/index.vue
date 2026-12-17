@@ -33,6 +33,7 @@ const banners = computed(() => home.value.banners)
 const categories = computed(() => home.value.categories)
 const featuredCreators = computed(() => home.value.featuredCreators)
 const featuredPortfolios = computed(() => home.value.featuredPortfolios)
+const popularTags = computed(() => home.value.popularTags)
 
 watch(
   [() => route.query.category, categories],
@@ -180,10 +181,10 @@ function resetFilters() {
             </button>
           </form>
 
-          <div class="flex flex-wrap items-center gap-2">
+          <div v-if="popularTags.length" class="flex flex-wrap items-center gap-2">
             <span class="font-label text-label-sm text-on-surface-variant">คำค้นหายอดนิยม:</span>
             <NuxtLink
-              v-for="tag in ['โลโก้', 'บรรจุภัณฑ์', 'เว็บไซต์', 'ภาพประกอบ']"
+              v-for="tag in popularTags"
               :key="tag"
               :to="{ path: '/search', query: { q: tag } }"
               class="rounded-full bg-primary-container px-3 py-1 font-label text-label-sm text-on-primary-container hover:opacity-90"

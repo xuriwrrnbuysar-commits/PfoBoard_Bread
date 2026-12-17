@@ -7,6 +7,7 @@ import {
   featuredItems,
   portfolios,
   siteBanners,
+  tags,
   users,
 } from '../database/schema'
 import { listPublicCategories } from '../utils/categories'
@@ -14,8 +15,16 @@ import { listPublicCategories } from '../utils/categories'
 export default defineEventHandler(async (): Promise<HomeResponse> => {
   await ensureDemoData()
 
-  const [bannerRows, publicCategories, featuredRows, [creatorCount], [portfolioCount], [ratingRow]] =
-    await Promise.all([
+  const [
+    bannerRows,
+    publicCategories,
+    featuredRows,
+    [creatorCount],
+    [portfolioCount],
+    [ratingRow],
+    tagRows,
+    portfolioTagRows,
+  ] = await Promise.all([
       db
         .select({
           id: siteBanners.id,
@@ -46,6 +55,8 @@ export default defineEventHandler(async (): Promise<HomeResponse> => {
         .where(eq(users.role, 'creator')),
       db.select({ value: count() }).from(portfolios).where(eq(portfolios.isActive, true)),
       db.select({ value: avg(creatorProfiles.rating) }).from(creatorProfiles),
+      db.select({ name: tags.name }).from(tags),
+      db.select({ tags: portfolios.tags }).from(portfolios).where(eq(portfolios.isActive, true)),
     ])
 
   const featuredCreatorIds = featuredRows
@@ -128,11 +139,26 @@ export default defineEventHandler(async (): Promise<HomeResponse> => {
     })
   }
 
+  const tagUsage = new Map<string, number>(tagRows.map((row) => [row.name, 0]))
+  for (const row of portfolioTagRows) {
+    for (const part of row.tags.split(/[•,]/)) {
+      const name = part.trim()
+      if (name && tagUsage.has(name)) {
+        tagUsage.set(name, (tagUsage.get(name) ?? 0) + 1)
+      }
+    }
+  }
+  const popularTags = [...tagUsage.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'th'))
+    .slice(0, 6)
+    .map(([name]) => name)
+
   return {
     banners: bannerRows,
     categories: publicCategories,
     featuredCreators,
     featuredPortfolios,
+    popularTags,
     stats: {
       creators: Number(creatorCount?.value ?? 0),
       portfolios: Number(portfolioCount?.value ?? 0),

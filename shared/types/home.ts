@@ -37,5 +37,6 @@ export interface HomeResponse {
   categories: HomeCategory[]
   featuredCreators: HomeFeaturedCreator[]
   featuredPortfolios: HomeFeaturedPortfolio[]
+  popularTags: string[]
   stats: HomeStats
 }
