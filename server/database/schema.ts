@@ -524,6 +524,28 @@ export const userBlocks = sqliteTable(
 
 export type UserBlockRow = typeof userBlocks.$inferSelect
 
+export const follows = sqliteTable(
+  'follows',
+  {
+    id: text('id').primaryKey(),
+    followerId: text('follower_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    followingId: text('following_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    uniqueIndex('follows_pair_unique').on(table.followerId, table.followingId),
+    index('follows_following_id_idx').on(table.followingId),
+  ],
+)
+
+export type FollowRow = typeof follows.$inferSelect
+
 export const categories = sqliteTable('categories', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),

@@ -29,9 +29,29 @@ export interface CreatorPortfolioSummary {
   publishedAt: string
 }
 
-export interface CreatorProfile extends CreatorListItem {}
+export interface CreatorProfile extends CreatorListItem {
+  followerCount: number
+  isFollowing: boolean
+}
+
+export interface CreatorReview {
+  id: string
+  serviceId: string
+  serviceTitle: string
+  author: string
+  project: string
+  rating: number
+  text: string
+  createdAt: string
+}
 
 export interface CreatorProfileResponse {
   creator: CreatorProfile
   portfolios: CreatorPortfolioSummary[]
+  reviews: CreatorReview[]
+}
+
+export interface FollowToggleResponse {
+  following: boolean
+  followerCount: number
 }

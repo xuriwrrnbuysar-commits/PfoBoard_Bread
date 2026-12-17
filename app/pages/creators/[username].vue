@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { CreatorProfileResponse } from '#shared/types/creator'
-import { mockCreatorProfile } from '~/data/mock'
+import type { CreatorProfileResponse, FollowToggleResponse } from '#shared/types/creator'
 
 const route = useRoute()
 const { user } = useAuth()
@@ -11,26 +10,19 @@ const { data, error } = await useFetch<CreatorProfileResponse>(
   () => `/api/creators/${username.value}`,
 )
 
-const fallbackProfile = mockCreatorProfile(username.value)
-
-if (!data.value && !fallbackProfile) {
+if (error.value || !data.value) {
+  const statusCode = error.value?.statusCode ?? 404
   throw createError({
-    statusCode: error.value?.statusCode ?? 404,
-    statusMessage: 'ไม่พบครีเอเตอร์รายนี้',
+    statusCode,
+    statusMessage: statusCode === 404 ? 'ไม่พบครีเอเตอร์รายนี้' : 'โหลดข้อมูลครีเอเตอร์ไม่สำเร็จ',
     fatal: true,
   })
 }
 
-const profile = computed<CreatorProfileResponse>(
-  () =>
-    data.value ?? {
-      creator: fallbackProfile!.creator,
-      portfolios: fallbackProfile!.portfolios,
-    },
-)
-
+const profile = computed(() => data.value!)
 const creator = computed(() => profile.value.creator)
 const portfolios = computed(() => profile.value.portfolios)
+const reviews = computed(() => profile.value.reviews)
 
 const isOwnProfile = computed(
   () => Boolean(user.value && user.value.username === creator.value.username),
@@ -59,32 +51,48 @@ useHead(() => ({
   ],
 }))
 
-async function requireLogin(action: () => void) {
+const followerCount = ref(creator.value.followerCount)
+const following = ref(creator.value.isFollowing)
+const followBusy = ref(false)
+
+async function toggleFollow() {
   notice.value = ''
+
   if (!user.value) {
     await navigateTo({ path: '/login', query: { redirect: route.fullPath } })
     return
   }
-  action()
+
+  if (followBusy.value) return
+  followBusy.value = true
+
+  try {
+    const result = await $fetch<FollowToggleResponse>(
+      `/api/creators/${creator.value.username}/follow`,
+      { method: 'POST' },
+    )
+    following.value = result.following
+    followerCount.value = result.followerCount
+    notice.value = result.following
+      ? `ติดตาม ${creator.value.name} แล้ว`
+      : `เลิกติดตาม ${creator.value.name} แล้ว`
+  } catch (error) {
+    notice.value = getApiErrorMessage(error, 'ทำรายการติดตามไม่สำเร็จ')
+  } finally {
+    followBusy.value = false
+  }
 }
 
-function follow() {
-  requireLogin(() => {
-    notice.value = 'ระบบติดตามครีเอเตอร์จะเปิดให้ใช้ในเฟสถัดไป'
-  })
-}
+async function hire() {
+  notice.value = ''
 
-function message() {
-  requireLogin(() => {
-    notice.value = 'ระบบแชทจะเปิดให้ใช้ในเฟสถัดไป'
-  })
-}
+  if (!user.value) {
+    await navigateTo({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
 
-function hire() {
-  requireLogin(() => {
-    document.getElementById('creator-portfolios')?.scrollIntoView({ behavior: 'smooth' })
-    notice.value = 'เลือกผลงานที่ต้องการแล้วกด “จ้างงานสไตล์นี้” เพื่อเริ่มส่งบรีฟ'
-  })
+  document.getElementById('creator-portfolios')?.scrollIntoView({ behavior: 'smooth' })
+  notice.value = 'เลือกผลงานที่ต้องการแล้วกด “ดูแพ็กเกจบริการ” หรือเปิดหน้ารายละเอียดเพื่อเริ่มส่งบรีฟ'
 }
 </script>
 
@@ -112,7 +120,7 @@ function hire() {
                 </span>
               </div>
               <p class="font-body text-body-md text-on-surface-variant">
-                {{ creator.specialties }} • เริ่มต้น ฿{{ creator.startingPrice.toLocaleString('th-TH') }}
+                {{ creator.specialties }} • เริ่มต้น ฿{{ creator.startingPrice.toLocaleString('th-TH') }} • ผู้ติดตาม {{ followerCount.toLocaleString('th-TH') }} คน
               </p>
             </div>
           </div>
@@ -128,18 +136,20 @@ function hire() {
             <template v-else>
               <button
                 type="button"
-                class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
-                @click="follow"
+                class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container disabled:opacity-60"
+                :disabled="followBusy"
+                :aria-pressed="following"
+                @click="toggleFollow"
               >
-                ติดตาม
+                {{ following ? 'ติดตามแล้ว' : 'ติดตาม' }}
               </button>
-              <button
-                type="button"
+              <NuxtLink
+                v-if="portfolios.length"
+                :to="`/services/${portfolios[0]!.id}`"
                 class="inline-flex items-center justify-center rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
-                @click="message"
               >
-                ส่งข้อความ
-              </button>
+                ดูแพ็กเกจบริการ
+              </NuxtLink>
               <button
                 type="button"
                 class="inline-flex items-center justify-center rounded bg-primary px-5 py-2.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary"
@@ -217,7 +227,27 @@ function hire() {
                 ★ {{ creator.rating.toFixed(1) }}
               </span>
             </div>
-            <p class="rounded border border-dashed border-outline-variant bg-surface-container-lowest px-4 py-6 text-center font-body text-body-md text-on-surface-variant">
+            <div v-if="reviews.length" class="flex flex-col gap-3">
+              <article
+                v-for="review in reviews"
+                :key="review.id"
+                class="rounded border border-outline-variant/60 bg-surface-container-lowest p-4"
+              >
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-md text-on-surface">{{ review.author }}</span>
+                    <span class="font-body text-label-sm text-on-surface-variant">
+                      {{ review.project }} • {{ review.serviceTitle }}
+                    </span>
+                  </div>
+                  <span class="font-label text-label-md tabular-nums text-primary">
+                    ★ {{ review.rating.toFixed(1) }}
+                  </span>
+                </div>
+                <p class="mt-2 font-body text-body-md text-on-surface-variant">{{ review.text }}</p>
+              </article>
+            </div>
+            <p v-else class="rounded border border-dashed border-outline-variant bg-surface-container-lowest px-4 py-6 text-center font-body text-body-md text-on-surface-variant">
               ยังไม่มีรีวิวที่แสดงในขณะนี้ — รีวิวจะปรากฏหลังงานเสร็จสมบูรณ์
             </p>
           </section>

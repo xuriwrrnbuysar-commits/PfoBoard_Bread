@@ -289,6 +289,15 @@ CREATE TABLE IF NOT EXISTS user_blocks (
 CREATE UNIQUE INDEX IF NOT EXISTS user_blocks_unique_idx ON user_blocks (blocker_id, blocked_user_id);
 CREATE INDEX IF NOT EXISTS user_blocks_blocker_id_idx ON user_blocks (blocker_id);
 
+CREATE TABLE IF NOT EXISTS follows (
+  id TEXT PRIMARY KEY NOT NULL,
+  follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  following_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS follows_pair_unique ON follows (follower_id, following_id);
+CREATE INDEX IF NOT EXISTS follows_following_id_idx ON follows (following_id);
+
 CREATE TABLE IF NOT EXISTS categories (
   id TEXT PRIMARY KEY NOT NULL,
   name TEXT NOT NULL,
