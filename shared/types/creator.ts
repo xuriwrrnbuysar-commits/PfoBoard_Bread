@@ -31,17 +31,19 @@ export interface CreatorPortfolioSummary {
 
 export interface CreatorProfile extends CreatorListItem {
   followerCount: number
+  reviewCount: number
   isFollowing: boolean
 }
 
 export interface CreatorReview {
   id: string
-  serviceId: string
+  serviceId: string | null
   serviceTitle: string
   author: string
   project: string
   rating: number
   text: string
+  verified: boolean
   createdAt: string
 }
 

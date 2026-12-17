@@ -17,6 +17,8 @@ export interface ServiceReview {
   project: string
   rating: number
   text: string
+  verified: boolean
+  createdAt: string
 }
 
 export interface ServiceCreator {

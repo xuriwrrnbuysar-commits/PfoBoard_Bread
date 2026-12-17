@@ -3,7 +3,8 @@ import { and, eq } from 'drizzle-orm'
 import { createError, getRouterParam } from 'h3'
 import { z } from 'zod'
 import { db } from '../../../database/client'
-import { creatorProfiles, jobRequests, orderReviews } from '../../../database/schema'
+import { creatorProfiles, jobRequests, orderReviews, services } from '../../../database/schema'
+import { calculateCreatorRating, calculateServiceRating } from '../../../utils/reviews'
 import { requireUser } from '../../../utils/session'
 import { readBodyOrThrow } from '../../../utils/validation'
 
@@ -36,6 +37,7 @@ export default defineEventHandler(async (event) => {
       id: jobRequests.id,
       creatorId: jobRequests.creatorId,
       clientId: jobRequests.clientId,
+      serviceId: jobRequests.serviceId,
       status: jobRequests.status,
     })
     .from(jobRequests)
@@ -75,18 +77,23 @@ export default defineEventHandler(async (event) => {
     comment: body.comment,
   })
 
-  const reviews = await db
-    .select({ rating: orderReviews.rating })
-    .from(orderReviews)
-    .where(eq(orderReviews.creatorId, order.creatorId))
-
-  const average =
-    reviews.reduce((sum, item) => sum + item.rating, 0) / Math.max(1, reviews.length)
-
+  const creatorRating = await calculateCreatorRating(order.creatorId)
   await db
     .update(creatorProfiles)
-    .set({ rating: Math.round(average * 10) / 10 })
+    .set({ rating: creatorRating.rating })
     .where(eq(creatorProfiles.userId, order.creatorId))
 
-  return { id }
+  if (order.serviceId) {
+    const serviceRating = await calculateServiceRating(order.serviceId)
+    await db
+      .update(services)
+      .set({ rating: serviceRating.rating, reviewCount: serviceRating.reviewCount })
+      .where(eq(services.id, order.serviceId))
+  }
+
+  return {
+    id,
+    serviceId: order.serviceId,
+    creatorRating: creatorRating.rating,
+  }
 })

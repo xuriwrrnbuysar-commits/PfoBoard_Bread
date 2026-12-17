@@ -1,16 +1,19 @@
-import { and, eq, asc } from 'drizzle-orm'
+import { and, asc, desc, eq } from 'drizzle-orm'
 import { createError, getRouterParam } from 'h3'
-import type { ServiceDetail, ServiceDetailResponse } from '#shared/types/service'
+import type { ServiceDetail, ServiceDetailResponse, ServiceReview } from '#shared/types/service'
 import { db } from '../../database/client'
 import { ensureDemoData } from '../../database/seed'
 import {
   creatorProfiles,
+  jobRequests,
+  orderReviews,
   portfolios,
   servicePackages,
   serviceReviews,
   services,
   users,
 } from '../../database/schema'
+import { averageRating, formatOrderReviewText } from '../../utils/reviews'
 
 function parseStringArray(value: string): string[] {
   try {
@@ -64,17 +67,57 @@ export default defineEventHandler(async (event): Promise<ServiceDetailResponse> 
     throw createError({ statusCode: 404, statusMessage: 'ไม่พบบริการนี้ หรือถูกลบไปแล้ว' })
   }
 
-  const packageRows = await db
-    .select()
-    .from(servicePackages)
-    .where(eq(servicePackages.serviceId, id))
-    .orderBy(asc(servicePackages.sortOrder))
+  const [packageRows, seededReviewRows, orderReviewRows] = await Promise.all([
+    db
+      .select()
+      .from(servicePackages)
+      .where(eq(servicePackages.serviceId, id))
+      .orderBy(asc(servicePackages.sortOrder)),
+    db
+      .select()
+      .from(serviceReviews)
+      .where(eq(serviceReviews.serviceId, id))
+      .orderBy(desc(serviceReviews.createdAt)),
+    db
+      .select({
+        id: orderReviews.id,
+        author: users.displayName,
+        project: jobRequests.clientProject,
+        rating: orderReviews.rating,
+        comment: orderReviews.comment,
+        tags: orderReviews.tags,
+        createdAt: orderReviews.createdAt,
+      })
+      .from(orderReviews)
+      .innerJoin(jobRequests, eq(jobRequests.id, orderReviews.orderId))
+      .innerJoin(users, eq(users.id, orderReviews.clientId))
+      .where(eq(jobRequests.serviceId, id))
+      .orderBy(desc(orderReviews.createdAt)),
+  ])
 
-  const reviewRows = await db
-    .select()
-    .from(serviceReviews)
-    .where(eq(serviceReviews.serviceId, id))
-    .orderBy(asc(serviceReviews.createdAt))
+  const reviews: ServiceReview[] = [
+    ...orderReviewRows.map((item) => ({
+      id: item.id,
+      author: item.author,
+      project: item.project,
+      rating: item.rating,
+      text: formatOrderReviewText(item.comment, item.tags),
+      verified: true,
+      createdAt: item.createdAt.toISOString(),
+    })),
+    ...seededReviewRows.map((item) => ({
+      id: item.id,
+      author: item.author,
+      project: item.project,
+      rating: item.rating,
+      text: item.text,
+      verified: false,
+      createdAt: item.createdAt.toISOString(),
+    })),
+  ].sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+
+  const ratings = [...orderReviewRows, ...seededReviewRows].map((item) => item.rating)
+  const rating = orderReviewRows.length ? averageRating(ratings) : row.rating
 
   const service: ServiceDetail = {
     id: row.id,
@@ -85,8 +128,8 @@ export default defineEventHandler(async (event): Promise<ServiceDetailResponse> 
     coverImage: row.coverImage,
     images: parseStringArray(row.images),
     status: row.status,
-    rating: row.rating,
-    reviewCount: row.reviewCount,
+    rating,
+    reviewCount: ratings.length,
     creator: {
       id: row.creatorId,
       username: row.creatorUsername,
@@ -109,13 +152,7 @@ export default defineEventHandler(async (event): Promise<ServiceDetailResponse> 
       deliveryDays: item.deliveryDays,
       recommended: item.recommended,
     })),
-    reviews: reviewRows.map((item) => ({
-      id: item.id,
-      author: item.author,
-      project: item.project,
-      rating: item.rating,
-      text: item.text,
-    })),
+    reviews,
   }
 
   return { service }

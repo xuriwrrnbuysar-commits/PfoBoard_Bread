@@ -55,6 +55,10 @@ const followerCount = ref(creator.value.followerCount)
 const following = ref(creator.value.isFollowing)
 const followBusy = ref(false)
 
+function formatReviewDate(value: string): string {
+  return new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium' }).format(new Date(value))
+}
+
 async function toggleFollow() {
   notice.value = ''
 
@@ -222,7 +226,9 @@ async function hire() {
 
           <section class="flex flex-col gap-4 rounded-sm border border-outline-variant bg-surface-container-low p-6 shadow-sm">
             <div class="flex items-center justify-between">
-              <h2 class="font-headline text-headline-sm text-on-surface">รีวิวจากผู้ว่าจ้าง</h2>
+              <h2 class="font-headline text-headline-sm text-on-surface">
+                รีวิวจากผู้ว่าจ้าง ({{ creator.reviewCount }})
+              </h2>
               <span class="font-label text-label-md tabular-nums text-primary">
                 ★ {{ creator.rating.toFixed(1) }}
               </span>
@@ -235,9 +241,21 @@ async function hire() {
               >
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div class="flex flex-col">
-                    <span class="font-label text-label-md text-on-surface">{{ review.author }}</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-label text-label-md text-on-surface">{{ review.author }}</span>
+                      <span
+                        v-if="review.verified"
+                        class="inline-flex items-center gap-0.5 rounded-full bg-success-container px-2 py-0.5 font-label text-label-sm text-on-success-container"
+                      >
+                        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+                        ยืนยันการจ้าง
+                      </span>
+                    </div>
                     <span class="font-body text-label-sm text-on-surface-variant">
                       {{ review.project }} • {{ review.serviceTitle }}
+                    </span>
+                    <span class="font-body text-label-sm text-on-surface-variant">
+                      {{ formatReviewDate(review.createdAt) }}
                     </span>
                   </div>
                   <span class="font-label text-label-md tabular-nums text-primary">
