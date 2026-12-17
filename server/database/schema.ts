@@ -229,6 +229,20 @@ export const userSettings = sqliteTable('user_settings', {
 
 export type UserSettingsRow = typeof userSettings.$inferSelect
 
+export const payoutAccounts = sqliteTable('payout_accounts', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  bankName: text('bank_name').notNull(),
+  accountNumber: text('account_number').notNull(),
+  accountName: text('account_name').notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+})
+
+export type PayoutAccountRow = typeof payoutAccounts.$inferSelect
+
 export const notifications = sqliteTable(
   'notifications',
   {

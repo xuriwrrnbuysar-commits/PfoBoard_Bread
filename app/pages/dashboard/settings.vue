@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { AccountSettingsResponse } from '#shared/types/settings'
+import type { AccountSettingsResponse, PayoutAccount } from '#shared/types/settings'
+import { THAI_BANK_SUGGESTIONS } from '#shared/types/settings'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -38,6 +39,87 @@ const savingPassword = ref(false)
 const deleteOpen = ref(false)
 const deleteForm = reactive({ password: '', confirmation: '' })
 const deleting = ref(false)
+
+const payoutAccount = ref<PayoutAccount | null>(data.value.payoutAccount)
+const payoutOpen = ref(false)
+const payoutForm = reactive({ bankName: '', accountNumber: '', accountName: '' })
+const savingPayout = ref(false)
+const removingPayout = ref(false)
+const removeConfirmOpen = ref(false)
+
+function togglePayoutForm() {
+  clearMessages()
+  removeConfirmOpen.value = false
+  if (payoutOpen.value) {
+    payoutOpen.value = false
+    return
+  }
+
+  if (payoutAccount.value) {
+    payoutForm.bankName = payoutAccount.value.bankName
+    payoutForm.accountNumber = payoutAccount.value.accountNumber
+    payoutForm.accountName = payoutAccount.value.accountName
+  } else {
+    payoutForm.bankName = ''
+    payoutForm.accountNumber = ''
+    payoutForm.accountName = ''
+  }
+  payoutOpen.value = true
+}
+
+async function savePayout() {
+  clearMessages()
+  const bankName = payoutForm.bankName.trim()
+  const accountNumber = payoutForm.accountNumber.replace(/[\s-]/g, '')
+  const accountName = payoutForm.accountName.trim()
+
+  if (bankName.length < 2) {
+    errorMessage.value = 'กรุณากรอกชื่อธนาคารอย่างน้อย 2 ตัวอักษร'
+    return
+  }
+  if (!/^\d{10,15}$/.test(accountNumber)) {
+    errorMessage.value = 'เลขที่บัญชีต้องเป็นตัวเลข 10–15 หลัก'
+    return
+  }
+  if (accountName.length < 2) {
+    errorMessage.value = 'กรุณากรอกชื่อบัญชีอย่างน้อย 2 ตัวอักษร'
+    return
+  }
+
+  savingPayout.value = true
+  try {
+    const result = await $fetch<{ payoutAccount: PayoutAccount }>('/api/me/payout-account', {
+      method: 'POST',
+      body: { bankName, accountNumber, accountName },
+    })
+    payoutAccount.value = result.payoutAccount
+    payoutOpen.value = false
+    notice.value = 'บันทึกบัญชีรับเงินเรียบร้อยแล้ว'
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error, 'บันทึกบัญชีรับเงินไม่สำเร็จ')
+  } finally {
+    savingPayout.value = false
+  }
+}
+
+async function removePayout() {
+  clearMessages()
+  removingPayout.value = true
+  try {
+    await $fetch('/api/me/payout-account', { method: 'DELETE' })
+    payoutAccount.value = null
+    payoutOpen.value = false
+    removeConfirmOpen.value = false
+    payoutForm.bankName = ''
+    payoutForm.accountNumber = ''
+    payoutForm.accountName = ''
+    notice.value = 'ลบบัญชีรับเงินเรียบร้อยแล้ว'
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error, 'ลบบัญชีรับเงินไม่สำเร็จ')
+  } finally {
+    removingPayout.value = false
+  }
+}
 
 const accountEmail = computed(() => data.value?.settings.email ?? user.value?.email ?? '')
 
@@ -347,17 +429,148 @@ async function deleteAccount() {
       </div>
     </section>
 
-    <!-- Payment status -->
-    <section class="flex flex-col gap-3 rounded-md border border-outline-variant bg-surface-container-low p-6">
+    <!-- Payout account -->
+    <section class="flex flex-col gap-4 rounded-md border border-outline-variant bg-surface-container-low p-6">
       <h2 class="font-headline text-headline-sm text-on-surface">การชำระเงินและบัญชีรับเงิน</h2>
-      <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-surface-container text-primary">
-          <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">account_balance</span>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-surface-container text-primary">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">account_balance</span>
+          </div>
+          <div v-if="payoutAccount" class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md text-on-surface">{{ payoutAccount.bankName }}</span>
+            <span class="font-body text-body-md text-on-surface-variant">
+              เลขที่บัญชี {{ payoutAccount.accountNumber }} • ชื่อบัญชี {{ payoutAccount.accountName }}
+            </span>
+          </div>
+          <p v-else class="font-body text-body-md text-on-surface-variant">
+            ยังไม่มีบัญชีรับเงิน — เพิ่มบัญชีธนาคารเพื่อใช้รับชำระเงินเมื่องานส่งมอบสำเร็จ
+          </p>
         </div>
-        <p class="font-body text-body-md text-on-surface-variant">
-          ยังไม่มีบัญชีรับเงิน — ระบบจะให้เพิ่มบัญชีเมื่อมีงานที่ส่งมอบสำเร็จ
-        </p>
+
+        <button
+          v-if="!payoutAccount"
+          type="button"
+          class="self-start rounded border border-primary bg-surface-container-low px-5 py-2.5 font-label text-label-md text-primary transition-colors hover:bg-primary-container sm:self-center"
+          @click="togglePayoutForm"
+        >
+          {{ payoutOpen ? 'ยกเลิก' : 'เพิ่มบัญชีรับเงิน' }}
+        </button>
+        <div v-else class="flex items-center gap-2">
+          <button
+            type="button"
+            class="rounded border border-primary bg-surface-container-low px-4 py-2 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
+            @click="togglePayoutForm"
+          >
+            {{ payoutOpen ? 'ยกเลิก' : 'แก้ไขบัญชี' }}
+          </button>
+          <button
+            type="button"
+            class="rounded border border-error/60 bg-surface-container-low px-4 py-2 font-label text-label-md text-error transition-colors hover:bg-error-container"
+            @click="removeConfirmOpen = true"
+          >
+            ลบบัญชี
+          </button>
+        </div>
       </div>
+
+      <div
+        v-if="removeConfirmOpen && payoutAccount"
+        class="flex flex-wrap items-center justify-between gap-3 rounded border border-error/30 bg-error-container/40 p-4"
+      >
+        <p class="font-body text-body-md text-on-surface">
+          ต้องการลบบัญชีรับเงิน {{ payoutAccount.bankName }} เลขที่ {{ payoutAccount.accountNumber }} ใช่หรือไม่
+        </p>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="rounded px-4 py-2 font-label text-label-md text-on-surface-variant hover:text-primary"
+            :disabled="removingPayout"
+            @click="removeConfirmOpen = false"
+          >
+            ยกเลิก
+          </button>
+          <button
+            type="button"
+            class="rounded bg-error px-4 py-2 font-label text-label-md text-on-error transition-opacity hover:opacity-90 disabled:opacity-60"
+            :disabled="removingPayout"
+            @click="removePayout"
+          >
+            {{ removingPayout ? 'กำลังลบ…' : 'ยืนยันลบ' }}
+          </button>
+        </div>
+      </div>
+
+      <form
+        v-if="payoutOpen"
+        class="flex flex-col gap-4 rounded border border-outline-variant/60 bg-surface-container-lowest p-4"
+        @submit.prevent="savePayout"
+      >
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <label for="payout-bank" class="font-label text-label-md text-on-surface">ธนาคาร</label>
+            <input
+              id="payout-bank"
+              v-model="payoutForm.bankName"
+              type="text"
+              list="thai-bank-options"
+              maxlength="80"
+              placeholder="เช่น ธนาคารกสิกรไทย"
+              class="w-full rounded border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary"
+            >
+            <datalist id="thai-bank-options">
+              <option v-for="bank in THAI_BANK_SUGGESTIONS" :key="bank" :value="bank" />
+            </datalist>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="payout-number" class="font-label text-label-md text-on-surface">เลขที่บัญชี</label>
+            <input
+              id="payout-number"
+              v-model="payoutForm.accountNumber"
+              type="text"
+              inputmode="numeric"
+              maxlength="20"
+              autocomplete="off"
+              placeholder="ตัวเลข 10–15 หลัก"
+              class="w-full rounded border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body text-body-md tabular-nums text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary"
+            >
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="payout-name" class="font-label text-label-md text-on-surface">ชื่อบัญชี</label>
+          <input
+            id="payout-name"
+            v-model="payoutForm.accountName"
+            type="text"
+            maxlength="100"
+            placeholder="ชื่อ-นามสกุลหรือชื่อนิติบุคคลตามสมุดบัญชี"
+            class="w-full rounded border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary"
+          >
+          <p class="font-body text-label-sm text-on-surface-variant">
+            กรุณาตรวจสอบชื่อบัญชีให้ตรงกับสมุดบัญชีเพื่อให้การโอนเงินไม่ล่าช้า
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            class="rounded px-4 py-2 font-label text-label-md text-on-surface-variant hover:text-primary"
+            :disabled="savingPayout"
+            @click="payoutOpen = false"
+          >
+            ยกเลิก
+          </button>
+          <button
+            type="submit"
+            :disabled="savingPayout"
+            class="rounded bg-primary px-5 py-2.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary disabled:opacity-60"
+          >
+            {{ savingPayout ? 'กำลังบันทึก…' : 'บันทึกบัญชีรับเงิน' }}
+          </button>
+        </div>
+      </form>
     </section>
 
     <!-- Danger zone -->

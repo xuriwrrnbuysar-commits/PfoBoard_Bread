@@ -1,8 +1,9 @@
 import { eq } from 'drizzle-orm'
 import type { AccountSettingsResponse } from '#shared/types/settings'
+import type { PayoutAccount } from '#shared/types/settings'
 import { db } from '../../database/client'
 import { ensureDemoData } from '../../database/seed'
-import { userSettings, users } from '../../database/schema'
+import { payoutAccounts, userSettings, users } from '../../database/schema'
 import { requireUser } from '../../utils/session'
 
 export default defineEventHandler(async (event): Promise<AccountSettingsResponse> => {
@@ -28,11 +29,30 @@ export default defineEventHandler(async (event): Promise<AccountSettingsResponse
       .limit(1)
   }
 
-  const [account] = await db
-    .select({ email: users.email })
-    .from(users)
-    .where(eq(users.id, user.id))
-    .limit(1)
+  const [[account], [payoutRow]] = await Promise.all([
+    db
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.id, user.id))
+      .limit(1),
+    db
+      .select({
+        bankName: payoutAccounts.bankName,
+        accountNumber: payoutAccounts.accountNumber,
+        accountName: payoutAccounts.accountName,
+        updatedAt: payoutAccounts.updatedAt,
+      })
+      .from(payoutAccounts)
+      .where(eq(payoutAccounts.userId, user.id))
+      .limit(1),
+  ])
+
+  const payoutAccount: PayoutAccount | null = payoutRow
+    ? {
+        ...payoutRow,
+        updatedAt: payoutRow.updatedAt.toISOString(),
+      }
+    : null
 
   return {
     settings: {
@@ -41,5 +61,6 @@ export default defineEventHandler(async (event): Promise<AccountSettingsResponse
       notifyUpdates: settings?.notifyUpdates ?? true,
       notifyNews: settings?.notifyNews ?? false,
     },
+    payoutAccount,
   }
 })
