@@ -298,6 +298,17 @@ CREATE TABLE IF NOT EXISTS follows (
 CREATE UNIQUE INDEX IF NOT EXISTS follows_pair_unique ON follows (follower_id, following_id);
 CREATE INDEX IF NOT EXISTS follows_following_id_idx ON follows (following_id);
 
+CREATE TABLE IF NOT EXISTS uploads (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  file_name TEXT NOT NULL DEFAULT '',
+  mime_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  data TEXT NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS uploads_owner_id_idx ON uploads (owner_id);
+
 CREATE TABLE IF NOT EXISTS categories (
   id TEXT PRIMARY KEY NOT NULL,
   name TEXT NOT NULL,

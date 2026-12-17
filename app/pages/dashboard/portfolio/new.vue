@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import type { CategoryListResponse } from '#shared/types/category'
+import {
+  IMAGE_UPLOAD_MAX_BYTES,
+  IMAGE_UPLOAD_TYPES,
+  type UploadResponse,
+} from '#shared/types/upload'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -46,6 +51,49 @@ watch(
 const submitting = ref(false)
 const errorMessage = ref('')
 const notice = ref('')
+
+const uploadingCover = ref(false)
+const coverUploadError = ref('')
+
+async function onPickCover(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0] ?? null
+  coverUploadError.value = ''
+
+  if (!file) return
+
+  if (!(IMAGE_UPLOAD_TYPES as readonly string[]).includes(file.type)) {
+    coverUploadError.value = 'รองรับเฉพาะไฟล์รูปภาพ PNG, JPG, WEBP หรือ GIF เท่านั้น'
+    input.value = ''
+    return
+  }
+
+  if (file.size > IMAGE_UPLOAD_MAX_BYTES) {
+    coverUploadError.value = 'ไฟล์รูปภาพต้องมีขนาดไม่เกิน 3 MB'
+    input.value = ''
+    return
+  }
+
+  uploadingCover.value = true
+  notice.value = ''
+
+  try {
+    const body = new FormData()
+    body.append('file', file)
+    const result = await $fetch<UploadResponse>('/api/uploads', {
+      method: 'POST',
+      body,
+    })
+    form.coverImage = result.url
+    errorMessage.value = ''
+    notice.value = 'อัปโหลดภาพผลงานเรียบร้อยแล้ว'
+  } catch (error) {
+    coverUploadError.value = getApiErrorMessage(error, 'อัปโหลดภาพผลงานไม่สำเร็จ')
+  } finally {
+    uploadingCover.value = false
+    input.value = ''
+  }
+}
 
 const isCreator = computed(() => user.value?.role === 'creator')
 
@@ -146,7 +194,7 @@ async function submit(published: boolean) {
         @submit.prevent="submit(true)"
       >
         <div class="flex flex-col gap-2">
-          <span class="font-label text-label-md text-on-surface">ภาพผลงาน (เลือกจากคลังตัวอย่าง)</span>
+          <span class="font-label text-label-md text-on-surface">ภาพผลงาน</span>
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <button
               v-for="image in galleryOptions"
@@ -155,6 +203,7 @@ async function submit(published: boolean) {
               class="group relative aspect-[4/3] overflow-hidden rounded border bg-surface-container-lowest text-left"
               :class="form.coverImage === image.src ? 'border-2 border-primary' : 'border-outline-variant hover:border-primary'"
               :aria-pressed="form.coverImage === image.src"
+              :disabled="uploadingCover"
               @click="form.coverImage = image.src"
             >
               <img :src="image.src" :alt="image.label" class="h-full w-full object-cover">
@@ -166,8 +215,44 @@ async function submit(published: boolean) {
               </span>
             </button>
           </div>
-          <p class="font-body text-label-sm text-on-surface-variant">
-            ระบบนี้ใช้ภาพตัวอย่างจากคลังผลงานก่อน — การอัปโหลดไฟล์จริงจะเปิดให้ใช้ในเฟสถัดไป
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <label
+              class="inline-flex cursor-pointer items-center gap-2 rounded border border-primary bg-surface-container-low px-4 py-2 font-label text-label-md text-primary transition-colors hover:bg-primary-container"
+              :class="uploadingCover ? 'cursor-wait opacity-60' : ''"
+            >
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload</span>
+              <span>{{ uploadingCover ? 'กำลังอัปโหลด…' : 'อัปโหลดภาพผลงาน' }}</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                class="sr-only"
+                :disabled="uploadingCover"
+                @change="onPickCover"
+              >
+            </label>
+            <span class="font-body text-label-sm text-on-surface-variant">
+              PNG, JPG, WEBP หรือ GIF ไม่เกิน 3 MB — หรือเลือกภาพตัวอย่างจากคลังด้านบน
+            </span>
+          </div>
+
+          <div
+            v-if="form.coverImage.startsWith('/api/uploads/')"
+            class="flex items-center gap-3 rounded border border-primary bg-primary-container/40 p-3"
+          >
+            <img
+              :src="form.coverImage"
+              alt="ภาพผลงานที่อัปโหลด"
+              class="h-16 w-24 shrink-0 rounded object-cover"
+            >
+            <div class="flex flex-col gap-0.5">
+              <span class="font-label text-label-md text-on-surface">ภาพที่อัปโหลด</span>
+              <span class="font-body text-label-sm text-on-surface-variant">ภาพนี้จะใช้เป็นภาพปกผลงาน</span>
+            </div>
+          </div>
+
+          <p v-if="coverUploadError" role="alert" class="font-body text-label-md text-error">
+            {{ coverUploadError }}
           </p>
         </div>
 
