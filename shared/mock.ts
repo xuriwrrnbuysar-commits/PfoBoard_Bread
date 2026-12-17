@@ -1,6 +1,5 @@
-import type { CreatorListItem, CreatorPortfolioSummary, CreatorProfileResponse } from './types/creator'
+import type { CreatorListItem } from './types/creator'
 import type {
-  PortfolioDetail,
   PortfolioListItem,
   PortfolioProcessStep,
   PortfolioStatus,
@@ -580,43 +579,6 @@ export function findMockCreator(username: string): MockCreator | null {
   return mockCreators.find((creator) => creator.username === username) ?? null
 }
 
-export function mockPortfolioDetail(id: string): PortfolioDetail | null {
-  const item = findMockPortfolio(id)
-  if (!item) return null
-
-  const creator = findMockCreator(item.creatorUsername)
-
-  return {
-    id: item.id,
-    title: item.title,
-    category: item.category,
-    tags: item.tags,
-    description: item.description,
-    coverImage: item.coverImage,
-    images: item.images,
-    tools: item.tools,
-    processSteps: item.processSteps,
-    startingPrice: item.startingPrice,
-    likes: item.likes,
-    views: item.views,
-    status: item.status,
-    publishedAt: item.publishedAt,
-    creator: {
-      id: creator?.id ?? item.creatorUsername,
-      username: creator?.username ?? item.creatorUsername,
-      name: creator?.name ?? 'ครีเอเตอร์ PfoBoard',
-      avatarUrl: creator?.avatarUrl ?? null,
-      bio: creator?.bio ?? null,
-      specialties: creator?.specialties ?? categoryLabel(item.category),
-      rating: creator?.rating ?? 0,
-      completedJobs: creator?.completedJobs ?? 0,
-      responseTime: creator?.responseTime ?? 'ตอบกลับภายใน 1 วัน',
-      startingPrice: creator?.startingPrice ?? item.startingPrice,
-      available: creator?.available ?? item.status === 'available',
-    },
-  }
-}
-
 export function mockPortfolioList(options: {
   q?: string
   category?: string
@@ -694,30 +656,6 @@ export function mockCreatorList(options: { q?: string; available?: boolean; limi
 
 export function creatorPortfolioCount(username: string): number {
   return mockPortfolios.filter((item) => item.creatorUsername === username).length
-}
-
-export function mockCreatorProfile(username: string): CreatorProfileResponse | null {
-  const creator = findMockCreator(username)
-  if (!creator) return null
-
-  const items = mockPortfolios
-    .filter((item) => item.creatorUsername === username)
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .map((item): CreatorPortfolioSummary => ({
-      id: item.id,
-      title: item.title,
-      tags: item.tags,
-      category: item.category,
-      image: item.coverImage,
-      likes: item.likes,
-      startingPrice: item.startingPrice,
-      publishedAt: item.publishedAt,
-    }))
-
-  return {
-    creator: toCreatorListItem(creator, items.length),
-    portfolios: items,
-  }
 }
 
 export const mockReviews = (username: string): MockReview[] =>

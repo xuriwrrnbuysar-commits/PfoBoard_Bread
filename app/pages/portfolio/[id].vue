@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { PortfolioDetail, PortfolioDetailResponse } from '#shared/types/portfolio'
 import type { CollectionBoard, CollectionsResponse } from '#shared/types/collection'
-import { mockPortfolioDetail } from '~/data/mock'
 
 const route = useRoute()
 const { user } = useAuth()
@@ -12,19 +11,17 @@ const { data, error } = await useFetch<PortfolioDetailResponse>(
   () => `/api/portfolios/${portfolioId.value}`,
 )
 
-const fallbackPortfolio = mockPortfolioDetail(portfolioId.value)
-
-if (!data.value && !fallbackPortfolio) {
+if (error.value || !data.value) {
+  const statusCode = error.value?.statusCode ?? 404
   throw createError({
-    statusCode: error.value?.statusCode ?? 404,
-    statusMessage: 'ไม่พบผลงานนี้ หรือถูกลบไปแล้ว',
+    statusCode,
+    statusMessage:
+      statusCode === 404 ? 'ไม่พบผลงานนี้ หรือถูกลบไปแล้ว' : 'โหลดรายละเอียดผลงานไม่สำเร็จ',
     fatal: true,
   })
 }
 
-const portfolio = computed<PortfolioDetail>(
-  () => data.value?.portfolio ?? fallbackPortfolio!,
-)
+const portfolio = computed<PortfolioDetail>(() => data.value!.portfolio)
 const gallery = computed(() =>
   portfolio.value.images.length ? portfolio.value.images : [portfolio.value.coverImage],
 )
@@ -150,8 +147,18 @@ async function createSavedBoard() {
   }
 }
 
-function reportProblem() {
-  notice.value = 'ระบบรายงานปัญหาจะเปิดให้ใช้ในเฟสถัดไป'
+async function reportProblem() {
+  notice.value = ''
+
+  if (!user.value) {
+    await navigateTo({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+
+  await navigateTo({
+    path: '/dashboard/report',
+    query: { type: 'portfolio', ref: portfolio.value.id },
+  })
 }
 
 async function viewCreatorWorks() {

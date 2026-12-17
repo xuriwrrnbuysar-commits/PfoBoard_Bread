@@ -33,9 +33,17 @@ const reasonOptions = [
   'ข้อมูลเท็จหรือทำให้เข้าใจผิด',
 ]
 
+const targetOptionValues = targetOptions.map((option) => option.value)
+const queryType = String(route.query.type ?? '')
+const initialTargetType: ReportTargetType = targetOptionValues.includes(
+  queryType as ReportTargetType,
+)
+  ? (queryType as ReportTargetType)
+  : 'user'
+
 const form = reactive({
-  targetType: 'user' as ReportTargetType,
-  targetRef: String(route.query.user ?? ''),
+  targetType: initialTargetType,
+  targetRef: String(route.query.ref ?? route.query.user ?? ''),
   reason: reasonOptions[0]!,
   detail: '',
 })
