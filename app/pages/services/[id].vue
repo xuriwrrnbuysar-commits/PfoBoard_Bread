@@ -32,6 +32,10 @@ useHead(() => ({
 
 const priceFormatter = new Intl.NumberFormat('th-TH')
 
+function formatReviewDate(value: string): string {
+  return new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium' }).format(new Date(value))
+}
+
 const statusLabel = computed(() =>
   service.value.status === 'available' ? 'พร้อมรับงาน' : 'คิวงานเต็ม',
 )
@@ -177,10 +181,24 @@ async function selectPackage(item: ServicePackage) {
           :key="review.id"
           class="flex flex-col gap-1.5 rounded border border-outline-variant/60 bg-surface-container-lowest p-4"
         >
-          <div class="flex items-center justify-between gap-3">
-            <span class="font-title text-title-md text-on-surface">
-              {{ review.author }} ({{ review.project }})
-            </span>
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex min-w-0 flex-col gap-0.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-title text-title-md text-on-surface">
+                  {{ review.author }} ({{ review.project }})
+                </span>
+                <span
+                  v-if="review.verified"
+                  class="inline-flex items-center gap-0.5 rounded-full bg-success-container px-2 py-0.5 font-label text-label-sm text-on-success-container"
+                >
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+                  ยืนยันการจ้าง
+                </span>
+              </div>
+              <span class="font-body text-label-sm text-on-surface-variant">
+                {{ formatReviewDate(review.createdAt) }}
+              </span>
+            </div>
             <span class="shrink-0 font-label text-label-sm tabular-nums text-on-surface-variant">
               ★ {{ review.rating.toFixed(1) }}
             </span>
