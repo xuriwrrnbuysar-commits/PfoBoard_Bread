@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import type { EditableProfileResponse } from '#shared/types/profile'
+import {
+  IMAGE_UPLOAD_MAX_BYTES,
+  IMAGE_UPLOAD_TYPES,
+  type UploadResponse,
+} from '#shared/types/upload'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -49,9 +54,51 @@ const form = reactive({
 const skills = ref<string[]>(initialSkills)
 const skillInput = ref('')
 const showAvatarPicker = ref(false)
+const avatarUploading = ref(false)
+const avatarUploadError = ref('')
 const saving = ref(false)
 const notice = ref('')
 const errorMessage = ref('')
+
+async function onPickAvatar(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0] ?? null
+  avatarUploadError.value = ''
+
+  if (!file) return
+
+  if (!(IMAGE_UPLOAD_TYPES as readonly string[]).includes(file.type)) {
+    avatarUploadError.value = 'รองรับเฉพาะไฟล์รูปภาพ PNG, JPG, WEBP หรือ GIF เท่านั้น'
+    input.value = ''
+    return
+  }
+
+  if (file.size > IMAGE_UPLOAD_MAX_BYTES) {
+    avatarUploadError.value = 'ไฟล์รูปภาพต้องมีขนาดไม่เกิน 3 MB'
+    input.value = ''
+    return
+  }
+
+  avatarUploading.value = true
+  notice.value = ''
+  errorMessage.value = ''
+
+  try {
+    const body = new FormData()
+    body.append('file', file)
+    const result = await $fetch<UploadResponse>('/api/uploads', {
+      method: 'POST',
+      body,
+    })
+    form.avatarUrl = result.url
+    notice.value = 'อัปโหลดรูปโปรไฟล์เรียบร้อยแล้ว กด “บันทึกโปรไฟล์” เพื่อยืนยันการเปลี่ยนแปลง'
+  } catch (error) {
+    avatarUploadError.value = getApiErrorMessage(error, 'อัปโหลดรูปโปรไฟล์ไม่สำเร็จ')
+  } finally {
+    avatarUploading.value = false
+    input.value = ''
+  }
+}
 
 const previewName = computed(() => form.displayName.trim() || profile.value.displayName)
 const priceLabel = computed(() =>
@@ -162,7 +209,30 @@ async function save() {
             >
               เปลี่ยนรูปโปรไฟล์
             </button>
+            <label
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-label-md text-on-surface transition-colors hover:border-primary hover:text-primary"
+              :class="avatarUploading ? 'cursor-wait opacity-60' : ''"
+            >
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload</span>
+              <span>{{ avatarUploading ? 'กำลังอัปโหลด…' : 'อัปโหลดรูปใหม่' }}</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                class="sr-only"
+                :disabled="avatarUploading"
+                @change="onPickAvatar"
+              >
+            </label>
           </div>
+          <p v-if="avatarUploadError" role="alert" class="font-body text-label-md text-error">
+            {{ avatarUploadError }}
+          </p>
+          <p
+            v-if="form.avatarUrl.startsWith('/api/uploads/')"
+            class="font-body text-label-sm text-on-surface-variant"
+          >
+            กำลังใช้รูปโปรไฟล์ที่อัปโหลด — กด “บันทึกโปรไฟล์” เพื่อยืนยัน
+          </p>
           <div v-if="showAvatarPicker" class="flex flex-wrap gap-2">
             <button
               v-for="option in avatarOptions"

@@ -9,10 +9,14 @@ import {
   portfolios,
   servicePackages,
   services,
+  uploads,
 } from '../../database/schema'
 import { buildServicePackages } from '../../utils/service-packages'
 import { requireUser } from '../../utils/session'
 import { readBodyOrThrow } from '../../utils/validation'
+
+const UPLOAD_URL_RE =
+  /^\/api\/uploads\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
 
 const createPortfolioSchema = z.object({
   title: z
@@ -41,7 +45,10 @@ const createPortfolioSchema = z.object({
     .min(1, 'กรุณาเลือกภาพผลงาน')
     .max(500, 'ที่อยู่ภาพยาวเกินไป')
     .refine(
-      (value) => value.startsWith('/images/') || /^https?:\/\//.test(value),
+      (value) =>
+        value.startsWith('/images/') ||
+        UPLOAD_URL_RE.test(value) ||
+        /^https?:\/\//.test(value),
       'รูปภาพต้องเป็นไฟล์ในระบบหรือลิงก์ที่ถูกต้อง',
     ),
   startingPrice: z.coerce
@@ -77,6 +84,22 @@ export default defineEventHandler(async (event) => {
       statusCode: 422,
       statusMessage: 'กรุณาเลือกหมวดหมู่บริการที่เปิดใช้งาน',
     })
+  }
+
+  const uploadedMatch = UPLOAD_URL_RE.exec(body.coverImage)
+  if (uploadedMatch) {
+    const [upload] = await db
+      .select({ id: uploads.id })
+      .from(uploads)
+      .where(and(eq(uploads.id, uploadedMatch[1]!), eq(uploads.ownerId, user.id)))
+      .limit(1)
+
+    if (!upload) {
+      throw createError({
+        statusCode: 422,
+        statusMessage: 'ไม่พบไฟล์ภาพที่อัปโหลด กรุณาอัปโหลดภาพใหม่อีกครั้ง',
+      })
+    }
   }
 
   const id = randomUUID()

@@ -1,10 +1,13 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { createError } from 'h3'
 import { z } from 'zod'
 import { db } from '../../database/client'
-import { creatorProfiles, users } from '../../database/schema'
+import { creatorProfiles, uploads, users } from '../../database/schema'
 import { requireUser } from '../../utils/session'
 import { readBodyOrThrow } from '../../utils/validation'
+
+const UPLOAD_URL_RE =
+  /^\/api\/uploads\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
 
 const profileSchema = z.object({
   displayName: z
@@ -26,7 +29,10 @@ const profileSchema = z.object({
     .default('')
     .refine(
       (value) =>
-        value === '' || value.startsWith('/images/') || /^https?:\/\//.test(value),
+        value === '' ||
+        value.startsWith('/images/') ||
+        UPLOAD_URL_RE.test(value) ||
+        /^https?:\/\//.test(value),
       'รูปโปรไฟล์ต้องเป็นไฟล์ในระบบหรือลิงก์ที่ถูกต้อง',
     ),
   specialties: z
@@ -57,6 +63,22 @@ export default defineEventHandler(async (event) => {
 
   if (!body.displayName) {
     throw createError({ statusCode: 422, statusMessage: 'กรุณากรอกชื่อที่แสดง' })
+  }
+
+  const uploadedMatch = UPLOAD_URL_RE.exec(body.avatarUrl)
+  if (uploadedMatch) {
+    const [upload] = await db
+      .select({ id: uploads.id })
+      .from(uploads)
+      .where(and(eq(uploads.id, uploadedMatch[1]!), eq(uploads.ownerId, user.id)))
+      .limit(1)
+
+    if (!upload) {
+      throw createError({
+        statusCode: 422,
+        statusMessage: 'ไม่พบไฟล์รูปโปรไฟล์ที่อัปโหลด กรุณาอัปโหลดรูปใหม่อีกครั้ง',
+      })
+    }
   }
 
   db.transaction((tx) => {
