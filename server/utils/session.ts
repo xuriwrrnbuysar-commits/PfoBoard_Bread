@@ -22,6 +22,7 @@ export function toPublicUser(row: UserRow): AuthUser {
     displayName: row.displayName,
     avatarUrl: row.avatarUrl,
     bio: row.bio,
+    emailVerified: Boolean(row.emailVerifiedAt),
     createdAt: row.createdAt.toISOString(),
   }
 }

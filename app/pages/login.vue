@@ -19,7 +19,6 @@ const showPassword = ref(false)
 const submitting = ref(false)
 const trialLoading = ref<'creator' | 'client' | ''>('')
 const errorMessage = ref('')
-const infoMessage = ref('')
 
 const trialAccounts = {
   creator: { identifier: 'demo@pfoboard.th', password: 'demo1234' },
@@ -33,7 +32,6 @@ function safeRedirect(value: unknown): string {
 
 async function onSubmit() {
   errorMessage.value = ''
-  infoMessage.value = ''
 
   if (!form.identifier.trim() || !form.password) {
     errorMessage.value = 'กรุณากรอกอีเมล/ชื่อผู้ใช้ และรหัสผ่านให้ครบถ้วน'
@@ -63,7 +61,6 @@ async function onSubmit() {
 
 async function loginAsTrial(role: 'creator' | 'client') {
   errorMessage.value = ''
-  infoMessage.value = ''
   trialLoading.value = role
 
   try {
@@ -79,10 +76,6 @@ async function loginAsTrial(role: 'creator' | 'client') {
   }
 }
 
-function showResetNotice() {
-  errorMessage.value = ''
-  infoMessage.value = 'ระบบรีเซ็ตรหัสผ่านจะเปิดให้ใช้เร็ว ๆ นี้'
-}
 </script>
 
 <template>
@@ -122,15 +115,6 @@ function showResetNotice() {
       <p class="font-body text-body-md">{{ errorMessage }}</p>
     </div>
 
-    <div
-      v-if="infoMessage"
-      role="status"
-      class="flex items-start gap-2 rounded-[6px] border border-accent/50 bg-accent-container px-3 py-2.5 text-on-accent-container"
-    >
-      <span class="material-symbols-outlined mt-0.5 text-title-md" aria-hidden="true">info</span>
-      <p class="font-body text-body-md">{{ infoMessage }}</p>
-    </div>
-
     <form class="flex flex-col gap-4" novalidate @submit.prevent="onSubmit">
       <div class="flex flex-col gap-1.5">
         <label for="login-email" class="font-label text-label-md text-on-surface">อีเมลหรือชื่อผู้ใช้</label>
@@ -158,13 +142,12 @@ function showResetNotice() {
       <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between">
           <label for="login-password" class="font-label text-label-md text-on-surface">รหัสผ่าน</label>
-          <button
-            type="button"
+          <NuxtLink
+            to="/forgot-password"
             class="font-label text-label-sm text-primary transition-colors hover:text-secondary"
-            @click="showResetNotice"
           >
             ลืมรหัสผ่าน?
-          </button>
+          </NuxtLink>
         </div>
         <div
           class="flex items-center overflow-hidden rounded-[6px] border border-outline-variant bg-surface-container-lowest focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"

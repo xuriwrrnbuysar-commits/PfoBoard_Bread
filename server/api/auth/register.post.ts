@@ -1,8 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { eq, or } from 'drizzle-orm'
 import { getRequestIP, setResponseStatus } from 'h3'
+import type { RegisterResponse } from '#shared/types/auth'
 import { db } from '../../database/client'
 import { users } from '../../database/schema'
+import {
+  buildEmailVerificationUrl,
+  createEmailVerificationToken,
+} from '../../utils/email-verification'
+import { sendEmailVerificationEmail } from '../../utils/mail'
 import { hashPassword } from '../../utils/password'
 import { rateLimit } from '../../utils/rate-limit'
 import { createUserSession, toPublicUser } from '../../utils/session'
@@ -16,7 +22,7 @@ function isUniqueConstraintError(error: unknown): boolean {
   return code.startsWith('SQLITE_CONSTRAINT')
 }
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<RegisterResponse> => {
   const body = await readBodyOrThrow(event, registerSchema)
   const ip = getRequestIP(event, { xForwardedFor: true }) ?? 'local'
 
@@ -68,8 +74,22 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, statusMessage: 'สร้างบัญชีไม่สำเร็จ กรุณาลองใหม่' })
   }
 
+  const verifyToken = await createEmailVerificationToken(user.id)
+  const verifyUrl = buildEmailVerificationUrl(event, verifyToken)
+  const verificationSent = await sendEmailVerificationEmail(event, {
+    to: user.email,
+    displayName: user.displayName,
+    verifyUrl,
+  })
+
   await createUserSession(event, user.id, false)
   setResponseStatus(event, 201)
 
-  return { user: toPublicUser(user) }
+  const exposeVerifyLink = String(useRuntimeConfig(event).exposeVerifyLink ?? '') === 'true'
+
+  return {
+    user: toPublicUser(user),
+    verificationSent,
+    ...(exposeVerifyLink ? { devVerifyUrl: verifyUrl } : {}),
+  }
 })
