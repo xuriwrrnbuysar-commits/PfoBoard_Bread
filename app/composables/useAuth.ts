@@ -1,4 +1,4 @@
-import type { AuthUser } from '#shared/types/auth'
+import type { AuthUser, RegisterResponse } from '#shared/types/auth'
 
 interface LoginPayload {
   identifier: string
@@ -48,14 +48,14 @@ export function useAuth() {
     return data.user
   }
 
-  async function register(payload: RegisterPayload): Promise<AuthUser> {
-    const data = await $fetch<{ user: AuthUser }>('/api/auth/register', {
+  async function register(payload: RegisterPayload): Promise<RegisterResponse> {
+    const data = await $fetch<RegisterResponse>('/api/auth/register', {
       method: 'POST',
       body: payload,
     })
     user.value = data.user
     fetched.value = true
-    return data.user
+    return data
   }
 
   async function logout(): Promise<void> {

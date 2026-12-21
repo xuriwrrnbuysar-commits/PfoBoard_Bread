@@ -14,6 +14,7 @@ export const users = sqliteTable(
     displayName: text('display_name').notNull(),
     avatarUrl: text('avatar_url'),
     bio: text('bio'),
+    emailVerifiedAt: integer('email_verified_at', { mode: 'timestamp_ms' }),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
@@ -65,10 +66,30 @@ export const passwordResetTokens = sqliteTable(
   ],
 )
 
+export const emailVerificationTokens = sqliteTable(
+  'email_verification_tokens',
+  {
+    // SHA-256 hash of the one-time verification token (never the token itself)
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    index('email_verification_tokens_user_id_idx').on(table.userId),
+    index('email_verification_tokens_expires_at_idx').on(table.expiresAt),
+  ],
+)
+
 export type UserRow = typeof users.$inferSelect
 export type NewUserRow = typeof users.$inferInsert
 export type SessionRow = typeof sessions.$inferSelect
 export type PasswordResetTokenRow = typeof passwordResetTokens.$inferSelect
+export type EmailVerificationTokenRow = typeof emailVerificationTokens.$inferSelect
 
 export const creatorProfiles = sqliteTable('creator_profiles', {
   userId: text('user_id')

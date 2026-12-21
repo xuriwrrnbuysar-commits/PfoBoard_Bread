@@ -9,6 +9,7 @@ export interface AuthUser {
   displayName: string
   avatarUrl: string | null
   bio: string | null
+  emailVerified: boolean
   createdAt: string
 }
 
@@ -24,4 +25,30 @@ export interface ForgotPasswordResponse {
 
 export interface ResetPasswordResponse {
   reset: true
+}
+
+export interface RegisterResponse {
+  user: AuthUser
+  verificationSent: boolean
+  /** Present only when verification links are exposed for local/demo testing. */
+  devVerifyUrl?: string
+}
+
+export interface VerifyEmailResponse {
+  verified: true
+  email: string
+}
+
+export interface ResendVerificationResponse {
+  sent: boolean
+  /** Present only when verification links are exposed for local/demo testing. */
+  devVerifyUrl?: string
+}
+
+export interface ChangeEmailResponse {
+  email: string
+  emailVerified: false
+  verificationSent: boolean
+  /** Present only when verification links are exposed for local/demo testing. */
+  devVerifyUrl?: string
 }
