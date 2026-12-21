@@ -11,6 +11,9 @@ dist
 .DS_Store
 
 .screenshots/
+test-results/
+playwright-report/
+blob-report/
 stitch_pfoboard_creator_marketplace/
 *.db
 *.db-shm
