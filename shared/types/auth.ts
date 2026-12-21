@@ -15,3 +15,13 @@ export interface AuthUser {
 export interface AuthSessionResponse {
   user: AuthUser | null
 }
+
+export interface ForgotPasswordResponse {
+  sent: true
+  /** Present only when reset links are exposed for local/demo testing. */
+  devResetUrl?: string
+}
+
+export interface ResetPasswordResponse {
+  reset: true
+}

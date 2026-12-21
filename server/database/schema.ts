@@ -46,9 +46,29 @@ export const sessions = sqliteTable(
   ],
 )
 
+export const passwordResetTokens = sqliteTable(
+  'password_reset_tokens',
+  {
+    // SHA-256 hash of the one-time reset token (never the token itself)
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    index('password_reset_tokens_user_id_idx').on(table.userId),
+    index('password_reset_tokens_expires_at_idx').on(table.expiresAt),
+  ],
+)
+
 export type UserRow = typeof users.$inferSelect
 export type NewUserRow = typeof users.$inferInsert
 export type SessionRow = typeof sessions.$inferSelect
+export type PasswordResetTokenRow = typeof passwordResetTokens.$inferSelect
 
 export const creatorProfiles = sqliteTable('creator_profiles', {
   userId: text('user_id')
