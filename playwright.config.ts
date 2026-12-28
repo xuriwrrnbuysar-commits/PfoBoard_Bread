@@ -43,6 +43,8 @@ export default defineConfig({
         env: {
           NUXT_DATABASE_PATH: databasePath,
           NUXT_SEED_DEMO: 'true',
+          NUXT_EXPOSE_RESET_LINK: 'true',
+          NUXT_EXPOSE_VERIFY_LINK: 'true',
           NUXT_TELEMETRY_DISABLED: '1',
         },
       },
