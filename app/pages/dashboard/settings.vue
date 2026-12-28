@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AccountSettingsResponse, PayoutAccount } from '#shared/types/settings'
+import type { ChangeEmailResponse, ResendVerificationResponse } from '#shared/types/auth'
 import { THAI_BANK_SUGGESTIONS } from '#shared/types/settings'
 
 definePageMeta({ middleware: 'auth' })
@@ -31,6 +32,20 @@ const savingPrefs = ref(false)
 const emailOpen = ref(false)
 const emailForm = reactive({ email: data.value.settings.email, password: '' })
 const savingEmail = ref(false)
+const verificationDevPath = ref('')
+const resendingVerification = ref(false)
+
+const emailVerified = computed(() => Boolean(user.value?.emailVerified))
+
+function toPath(url: string): string {
+  if (!url) return ''
+  try {
+    const parsed = new URL(url)
+    return `${parsed.pathname}${parsed.search}`
+  } catch {
+    return ''
+  }
+}
 
 const passwordOpen = ref(false)
 const passwordForm = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
@@ -157,20 +172,47 @@ async function savePrefs() {
   }
 }
 
+async function resendVerification() {
+  clearMessages()
+  resendingVerification.value = true
+  try {
+    const result = await $fetch<ResendVerificationResponse>('/api/auth/resend-verification', {
+      method: 'POST',
+    })
+    const path = toPath(result.devVerifyUrl ?? '')
+    if (path) verificationDevPath.value = path
+
+    notice.value = result.sent
+      ? 'ส่งอีเมลยืนยันอีกครั้งแล้ว กรุณาตรวจสอบกล่องจดหมาย'
+      : path
+        ? 'โหมดทดลอง: ยังไม่ได้ตั้งค่าอีเมลจริง ใช้ปุ่มลิงก์ด้านล่างเพื่อยืนยันได้เลย'
+        : 'ยังไม่สามารถส่งอีเมลยืนยันได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง'
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error, 'ส่งอีเมลยืนยันไม่สำเร็จ กรุณาลองใหม่อีกครั้ง')
+  } finally {
+    resendingVerification.value = false
+  }
+}
+
 async function changeEmail() {
   clearMessages()
   savingEmail.value = true
   try {
-    const result = await $fetch<{ email: string }>('/api/me/email', {
+    const result = await $fetch<ChangeEmailResponse>('/api/me/email', {
       method: 'POST',
       body: { email: emailForm.email.trim(), password: emailForm.password },
     })
 
-    if (user.value) user.value = { ...user.value, email: result.email }
+    if (user.value) {
+      user.value = { ...user.value, email: result.email, emailVerified: false }
+    }
+    verificationDevPath.value = toPath(result.devVerifyUrl ?? '')
     emailForm.password = ''
     emailOpen.value = false
     await refresh()
-    notice.value = 'เปลี่ยนอีเมลเรียบร้อยแล้ว'
+    notice.value = result.verificationSent
+      ? 'เปลี่ยนอีเมลเรียบร้อยแล้ว ระบบได้ส่งลิงก์ยืนยันไปยังอีเมลใหม่'
+      : 'เปลี่ยนอีเมลเรียบร้อยแล้ว กรุณายืนยันอีเมลใหม่เพื่อใช้งานได้ครบถ้วน'
   } catch (error) {
     errorMessage.value = getApiErrorMessage(error, 'เปลี่ยนอีเมลไม่สำเร็จ')
   } finally {
@@ -263,7 +305,23 @@ async function deleteAccount() {
 
       <div class="flex flex-col justify-between gap-3 border-b border-outline-variant/60 pb-4 sm:flex-row sm:items-center">
         <div class="flex flex-col gap-0.5">
-          <span class="font-label text-label-md text-on-surface">อีเมลหลัก</span>
+          <span class="flex flex-wrap items-center gap-2 font-label text-label-md text-on-surface">
+            อีเมลหลัก
+            <span
+              v-if="emailVerified"
+              class="inline-flex items-center gap-1 rounded-full bg-success-container px-2 py-0.5 font-label text-label-sm text-success"
+            >
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+              ยืนยันแล้ว
+            </span>
+            <span
+              v-else
+              class="inline-flex items-center gap-1 rounded-full bg-accent-container px-2 py-0.5 font-label text-label-sm text-on-accent-container"
+            >
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">mark_email_unread</span>
+              ยังไม่ยืนยัน
+            </span>
+          </span>
           <span class="font-body text-body-md text-on-surface-variant">{{ accountEmail }}</span>
         </div>
         <button
@@ -273,6 +331,43 @@ async function deleteAccount() {
         >
           เปลี่ยนอีเมล
         </button>
+      </div>
+
+      <div
+        v-if="!emailVerified"
+        class="flex flex-col gap-3 rounded border border-dashed border-accent bg-accent-container/40 p-4"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex flex-col gap-0.5">
+            <p class="font-label text-label-md text-on-accent-container">
+              อีเมลของคุณยังไม่ได้รับการยืนยัน
+            </p>
+            <p class="font-body text-label-sm text-on-accent-container/90">
+              ยืนยันอีเมลเพื่อรับการแจ้งเตือนสำคัญและกู้คืนบัญชีได้อย่างปลอดภัย
+            </p>
+          </div>
+          <button
+            type="button"
+            :disabled="resendingVerification"
+            class="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-[6px] border border-primary bg-surface-container-low px-4 py-2 font-label text-label-md text-primary transition-colors hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-60"
+            @click="resendVerification"
+          >
+            <span
+              v-if="resendingVerification"
+              class="h-4 w-4 animate-spin rounded-full border-2 border-primary/30 border-t-primary"
+              aria-hidden="true"
+            />
+            <span>{{ resendingVerification ? 'กำลังส่งลิงก์…' : 'ส่งอีเมลยืนยันอีกครั้ง' }}</span>
+          </button>
+        </div>
+        <NuxtLink
+          v-if="verificationDevPath"
+          :to="verificationDevPath"
+          class="inline-flex items-center gap-2 self-start rounded-[6px] bg-primary px-4 py-2 font-label text-label-md text-on-primary transition-colors hover:bg-secondary"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">mark_email_read</span>
+          <span>เปิดลิงก์ยืนยันอีเมล (โหมดทดลอง)</span>
+        </NuxtLink>
       </div>
 
       <form

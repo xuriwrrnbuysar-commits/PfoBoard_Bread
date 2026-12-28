@@ -42,6 +42,14 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // Override with NUXT_DATABASE_PATH
     databasePath: './data/pfoboard.db',
+    // Override with NUXT_RESEND_API_KEY / NUXT_MAIL_FROM / NUXT_SITE_URL
+    resendApiKey: '',
+    mailFrom: 'PfoBoard <onboarding@resend.dev>',
+    siteUrl: '',
+    // Override with NUXT_EXPOSE_RESET_LINK=true to show reset links for testing
+    exposeResetLink: process.env.NODE_ENV !== 'production' ? 'true' : '',
+    // Override with NUXT_EXPOSE_VERIFY_LINK=true to show verification links for testing
+    exposeVerifyLink: process.env.NODE_ENV !== 'production' ? 'true' : '',
   },
 
   nitro: {

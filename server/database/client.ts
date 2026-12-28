@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS users (
   display_name TEXT NOT NULL,
   avatar_url TEXT,
   bio TEXT,
+  email_verified_at INTEGER,
   created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (username);
@@ -36,6 +37,24 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS sessions_expires_at_idx ON sessions (expires_at);
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS password_reset_tokens_user_id_idx ON password_reset_tokens (user_id);
+CREATE INDEX IF NOT EXISTS password_reset_tokens_expires_at_idx ON password_reset_tokens (expires_at);
+
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+);
+CREATE INDEX IF NOT EXISTS email_verification_tokens_user_id_idx ON email_verification_tokens (user_id);
+CREATE INDEX IF NOT EXISTS email_verification_tokens_expires_at_idx ON email_verification_tokens (expires_at);
 
 CREATE TABLE IF NOT EXISTS creator_profiles (
   user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -367,16 +386,20 @@ CREATE TABLE IF NOT EXISTS featured_items (
 
 export { getDatabasePath }
 
-/** เพิ่มคอลัมน์ใหม่ให้ฐานข้อมูลเดิมโดยไม่ทำให้ข้อมูลหาย */
+/**
+ * เพิ่มคอลัมน์ใหม่ให้ฐานข้อมูลเดิมโดยไม่ทำให้ข้อมูลหาย
+ * คืนค่า true เมื่อเพิ่มคอลัมน์จริง (ใช้ตัดสินใจว่าต้อง backfill ข้อมูลเดิมหรือไม่)
+ */
 function ensureColumn(
   sqlite: InstanceType<typeof Database>,
   table: string,
   column: string,
   definition: string,
-) {
+): boolean {
   const columns = sqlite.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
-  if (columns.some((item) => item.name === column)) return
+  if (columns.some((item) => item.name === column)) return false
   sqlite.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
+  return true
 }
 
 function createInstance() {
@@ -391,6 +414,10 @@ function createInstance() {
   // สร้างตาราง/ดัชนีที่ยังไม่มีทุกครั้งที่เชื่อมต่อ
   // (จำเป็นบน Vercel เพราะไฟล์ใน /tmp อาจถูกล้างเมื่อ instance เริ่มใหม่)
   sqlite.exec(SCHEMA_SQL)
+  // บัญชีเดิมทั้งหมดถือว่ายืนยันอีเมลแล้ว เพื่อไม่ให้ผู้ใช้เดิมถูกล็อกหรือเห็นแจ้งเตือนยืนยันอีเมล
+  if (ensureColumn(sqlite, 'users', 'email_verified_at', 'INTEGER')) {
+    sqlite.exec('UPDATE users SET email_verified_at = created_at WHERE email_verified_at IS NULL')
+  }
   ensureColumn(sqlite, 'job_requests', 'client_id', 'TEXT REFERENCES users(id) ON DELETE SET NULL')
   ensureColumn(sqlite, 'job_requests', 'service_id', 'TEXT REFERENCES services(id) ON DELETE SET NULL')
   ensureColumn(sqlite, 'job_requests', 'package_id', 'TEXT REFERENCES service_packages(id) ON DELETE SET NULL')

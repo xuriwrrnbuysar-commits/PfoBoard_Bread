@@ -1,9 +1,17 @@
-import { eq, ne, and } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { createError } from 'h3'
 import { z } from 'zod'
+import type { ChangeEmailResponse } from '#shared/types/auth'
 import { db } from '../../database/client'
 import { users } from '../../database/schema'
+import {
+  buildEmailVerificationUrl,
+  createEmailVerificationToken,
+  deleteEmailVerificationTokens,
+} from '../../utils/email-verification'
+import { sendEmailVerificationEmail } from '../../utils/mail'
 import { verifyPassword } from '../../utils/password'
+import { rateLimit } from '../../utils/rate-limit'
 import { requireUser } from '../../utils/session'
 import { readBodyOrThrow } from '../../utils/validation'
 
@@ -15,9 +23,11 @@ const emailSchema = z.object({
   password: z.string({ error: 'กรุณากรอกรหัสผ่านเพื่อยืนยัน' }).min(1, 'กรุณากรอกรหัสผ่านเพื่อยืนยัน'),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<ChangeEmailResponse> => {
   const user = await requireUser(event)
   const body = await readBodyOrThrow(event, emailSchema)
+
+  rateLimit(`change-email:user:${user.id}`, { limit: 5, windowMs: 15 * 60_000 })
 
   const valid = await verifyPassword(body.password, user.passwordHash)
   if (!valid) {
@@ -38,7 +48,27 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, statusMessage: 'อีเมลนี้ถูกใช้งานแล้ว' })
   }
 
-  await db.update(users).set({ email: body.email }).where(eq(users.id, user.id))
+  // Changing email always requires verifying the new address again.
+  await db
+    .update(users)
+    .set({ email: body.email, emailVerifiedAt: null })
+    .where(eq(users.id, user.id))
+  await deleteEmailVerificationTokens(user.id)
 
-  return { email: body.email }
+  const verifyToken = await createEmailVerificationToken(user.id)
+  const verifyUrl = buildEmailVerificationUrl(event, verifyToken)
+  const verificationSent = await sendEmailVerificationEmail(event, {
+    to: body.email,
+    displayName: user.displayName,
+    verifyUrl,
+  })
+
+  const exposeVerifyLink = String(useRuntimeConfig(event).exposeVerifyLink ?? '') === 'true'
+
+  return {
+    email: body.email,
+    emailVerified: false,
+    verificationSent,
+    ...(exposeVerifyLink ? { devVerifyUrl: verifyUrl } : {}),
+  }
 })

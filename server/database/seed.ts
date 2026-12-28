@@ -143,6 +143,7 @@ export async function seedDemoUsers(): Promise<string[]> {
         role: account.role,
         displayName: account.displayName,
         bio: account.bio,
+        emailVerifiedAt: new Date(),
       })
       .onConflictDoNothing()
 
