@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" preserveAspectRatio="xMidYMid slice" role="img">
+  <defs></defs>
+  
+  <rect width="800" height="600" fill="#E7EADF"/>
+  <circle cx="580" cy="170" r="210" fill="#F2E8D5"/>
+  <circle cx="580" cy="170" r="210" fill="none" stroke="#3E5145" stroke-width="1" opacity="0.25"/>
+  <g transform="translate(188 128)">
+    <path d="M0 0 L150 0 L150 300 L0 300 Z" fill="#3E5145"/>
+    <path d="M150 0 L206 -28 L206 272 L150 300 Z" fill="#2E3D33"/>
+    <rect x="24" y="46" width="102" height="118" fill="#F2E8D5"/>
+    <path d="M75 72 q-28 22 -12 52 q30 4 38 -26 q-8 -22 -26 -26z" fill="#3E5145"/>
+    <path d="M75 124 v-34" stroke="#3E5145" stroke-width="2"/>
+    <text x="75" y="200" fill="#F2E8D5" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="10" font-weight="600" letter-spacing="2" text-anchor="middle" opacity="1">ORGANIC</text>
+    <text x="75" y="216" fill="#F2E8D5" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="15" font-weight="600" letter-spacing="4" text-anchor="middle" opacity="1">TEA</text>
+    <text x="75" y="260" fill="#F2E8D5" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="8" font-weight="500" letter-spacing="2" text-anchor="middle" opacity="0.8">CHIANG RAI</text>
+  </g>
+  <g transform="translate(420 210)">
+    <path d="M0 0 L132 0 L132 220 L0 220 Z" fill="#F2E8D5"/>
+    <path d="M132 0 L178 -24 L178 196 L132 220 Z" fill="#D8CEBB"/>
+    <rect x="0" y="92" width="132" height="42" fill="#D4A76A"/>
+    <text x="66" y="120" fill="#2B1B12" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="8" font-weight="600" letter-spacing="2" text-anchor="middle" opacity="1">SINGLE ORIGIN</text>
+    <circle cx="66" cy="52" r="22" fill="none" stroke="#3E5145" stroke-width="1.5"/>
+    <path d="M66 34 q18 18 0 36 q-18 -18 0 -36z" fill="#3E5145" opacity="0.7"/>
+    <text x="66" y="186" fill="#4A443C" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="8" font-weight="500" letter-spacing="2" text-anchor="middle" opacity="0.6">PFOBOARD · 2026</text>
+  </g>
+  <g stroke="#3E5145" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.65">
+    <path d="M138 470 q-24 -54 6 -102"/>
+    <path d="M144 388 q-32 -6 -44 -30 q30 -4 44 30z" fill="#8C9A82"/>
+    <path d="M142 418 q28 -12 34 -40 q-30 2 -34 40z" fill="#8C9A82"/>
+    <path d="M650 480 q18 -66 -10 -112"/>
+    <path d="M640 388 q30 -4 44 -28 q-30 -6 -44 28z" fill="#8C9A82"/>
+  </g>
+  <text x="54" y="552" fill="#3E5145" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="11" font-weight="600" letter-spacing="4" text-anchor="start" opacity="0.65">PACKAGING SYSTEM / ORGANIC TEA</text>
+  <rect x="34" y="34" width="732" height="532" fill="none" stroke="#3E5145" stroke-width="1" opacity="0.15"/>
+
+  
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  <rect width="800" height="600" filter="url(#grain)" opacity="0.08" style="mix-blend-mode:multiply"/>
+</svg>

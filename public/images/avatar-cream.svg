@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="ภาพโปรไฟล์โทนครีม">
+  <rect width="160" height="160" fill="#E8D8BF"/>
+  <circle cx="80" cy="64" r="30" fill="#E3B48C"/>
+  <path d="M50 62c0-20 13-34 30-34s30 14 30 34c0 5-1 9-3 13 0-16-12-26-27-26S53 59 53 75c-2-4-3-8-3-13Z" fill="#3F2A1D"/>
+  <path d="M30 160c0-30 22-48 50-48s50 18 50 48Z" fill="#A85C38"/>
+  <path d="M50 62c-4 8-4 20 0 28M110 62c4 8 4 20 0 28" stroke="#3F2A1D" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <circle cx="69" cy="67" r="3" fill="#3B2618"/>
+  <circle cx="91" cy="67" r="3" fill="#3B2618"/>
+  <path d="M72 80c5 4 11 4 16 0" stroke="#3B2618" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

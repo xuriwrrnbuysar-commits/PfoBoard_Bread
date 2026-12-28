@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" preserveAspectRatio="xMidYMid slice" role="img">
+  <defs></defs>
+  
+  <rect width="800" height="600" fill="#F0DFC8"/>
+  <circle cx="610" cy="150" r="190" fill="#FFEDE3" opacity="0.8"/>
+  <circle cx="610" cy="150" r="190" fill="none" stroke="#8B5E3C" stroke-width="1" opacity="0.2"/>
+  <ellipse cx="390" cy="440" rx="250" ry="48" fill="#8B5E3C" opacity="0.14"/>
+  <circle cx="390" cy="400" r="152" fill="#FAF5EC"/>
+  <circle cx="390" cy="400" r="128" fill="none" stroke="#CFC5BA" stroke-width="1"/>
+  <g fill="#C98B6B">
+    <path d="M278 402 q22 -96 112 -96 q90 0 112 96 q-58 -34 -112 -34 q-54 0 -112 34z"/>
+    <path d="M310 360 q40 -52 80 -52 q40 0 80 52 q-40 -18 -80 -18 q-40 0 -80 18z" fill="#B87333"/>
+  </g>
+  <g stroke="#8E4829" stroke-width="2" fill="none" opacity="0.55">
+    <path d="M330 376 q30 10 60 4"/>
+    <path d="M390 340 q30 8 50 34"/>
+    <path d="M450 380 q-28 14 -60 6"/>
+  </g>
+  <g stroke="#F2E8D5" stroke-width="2" fill="none" opacity="0.6">
+    <path d="M340 410 q50 18 100 0"/>
+  </g>
+  <text x="400" y="508" fill="#8B5E3C" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="12" font-weight="600" letter-spacing="6" text-anchor="middle" opacity="1">BAKERY / AREE</text>
+  <text x="70" y="92" fill="#8B5E3C" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="30" font-weight="600" letter-spacing="10" text-anchor="start" opacity="1">HOME</text>
+  <text x="70" y="124" fill="#A85C38" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="30" font-weight="600" letter-spacing="10" text-anchor="start" opacity="1">BAKED</text>
+  <text x="70" y="152" fill="#4A443C" font-family="'Kanit','Leelawadee UI','Noto Sans Thai',Arial,Helvetica,sans-serif" font-size="9" font-weight="500" letter-spacing="3" text-anchor="start" opacity="0.55">SINCE 2026</text>
+  <g stroke="#8B5E3C" stroke-width="2" fill="none" opacity="0.55">
+    <path d="M680 500 q-4 -50 18 -80"/>
+    <path d="M696 438 q-26 -4 -34 -24 q26 -2 34 24z" fill="#8C9A82"/>
+  </g>
+
+  
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  <rect width="800" height="600" filter="url(#grain)" opacity="0.08" style="mix-blend-mode:multiply"/>
+</svg>

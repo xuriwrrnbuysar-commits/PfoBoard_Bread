@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="ภาพโปรไฟล์โทนเขียวธรรมชาติ">
+  <rect width="160" height="160" fill="#DCE3D3"/>
+  <circle cx="80" cy="64" r="30" fill="#C28E68"/>
+  <path d="M50 60c0-19 13-32 30-32s30 13 30 32c0 6-1 11-3 15-4-13-14-21-27-21s-23 8-27 21c-2-4-3-9-3-15Z" fill="#503525"/>
+  <path d="M31 160c0-30 22-48 49-48s49 18 49 48Z" fill="#6E7B55"/>
+  <circle cx="69" cy="66" r="3" fill="#332216"/>
+  <circle cx="91" cy="66" r="3" fill="#332216"/>
+  <path d="M72 79c5 4 11 4 16 0" stroke="#332216" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

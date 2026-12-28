@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="ภาพโปรไฟล์โทนทองเหลือง">
+  <rect width="160" height="160" fill="#D4A76A"/>
+  <circle cx="80" cy="64" r="30" fill="#B5764C"/>
+  <path d="M48 70c-2-22 12-40 32-40s34 18 32 40c-4-14-14-23-32-23S52 56 48 70Z" fill="#2E1D13"/>
+  <path d="M28 160c0-31 23-50 52-50s52 19 52 50Z" fill="#5A3A24"/>
+  <circle cx="69" cy="65" r="3" fill="#241610"/>
+  <circle cx="91" cy="65" r="3" fill="#241610"/>
+  <path d="M72 78c5 4 11 4 16 0" stroke="#241610" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>
