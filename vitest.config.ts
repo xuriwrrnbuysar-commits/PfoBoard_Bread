@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({
   resolve: {
@@ -14,6 +14,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    exclude: [...configDefaults.exclude, 'tests/integration/**'],
     env: {
       // ให้โมดูลที่ import database client ระหว่างทดสอบใช้ไฟล์ชั่วคราว ไม่แตะฐานข้อมูลจริง
       NUXT_DATABASE_PATH: join(tmpdir(), `pfoboard-vitest-${process.pid}.db`),
